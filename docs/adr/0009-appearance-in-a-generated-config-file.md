@@ -58,6 +58,19 @@ tested, shares that directory with the session around it and would otherwise
 write over the appearance another terminal is reading. The `?` prefix marks
 it optional, so a terminal still starts if the file is not there.
 
+Generating a config file means every value written into it has to be one
+line, because Ghostty reads the file a line at a time and a value with a
+newline in it stops being a value: whatever follows is read as a directive of
+its own, and `command` is one of the directives Ghostty takes, which is the
+program the terminal runs. Most of what is written is an enumeration checked
+against a list or a number clamped to a range, so the only free text that
+reaches the file is the two theme names and the CSS path. Those go through a
+check, and a value that cannot be written as one line is dropped whole: a
+theme nobody asked for is a surprise, a line nobody wrote is worse. The
+settings are plain strings in the schema, which dconf hands to anything in
+the session, so the preferences dialog offering a closed list is not where
+this can be settled.
+
 Every key is written on every change, including the ones at their default,
 rather than left out. A file that says `gtk-tabs-location = top` is the same
 as no file at all for a window with no title bar, and saying it keeps the
@@ -76,6 +89,12 @@ extension did.
   starts, which is where this started, so nothing is lost.
 - `lib/appearance.js` renders configuration text rather than flags, and is
   still pure and unit tested. Adding a key stays a one line change.
+- Writes are gathered rather than made one per key. Fifteen settings reach
+  the file and a slider writes its key on every step it passes through, so a
+  drag used to be dozens of files written and dozens of reloads. Changes now
+  wait 120 ms for the rest of the gesture, and SIGUSR2 only goes out when the
+  text Ghostty would read has actually changed. The file is still written
+  every time, so a runtime directory that was swept gets it back.
 - The extension writes to the runtime directory, which it did not before. A
   failure to write is not caught: it would be a broken session rather than a
   setting that quietly does nothing.

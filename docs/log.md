@@ -332,3 +332,29 @@ elsewhere.
   `gtk-tabs-location` takes `top` or `bottom` only, the bottom tab bar does
   show on a window with no decoration, and an unknown theme name is ignored
   instead of fatal. Noted the case sensitivity where the theme is set.
+
+## 2026-12-23
+
+- Audited the source for quality, security and waste, and recorded what the
+  audit found on the pages that own each subject rather than in a report
+  nobody reads.
+- Documented on decision record 0009 that a value written into the generated
+  config file has to be one line, after finding that a theme name carrying a
+  newline wrote a directive of its own into it. `command` is one of the
+  directives Ghostty takes and it is the program the terminal runs, so the
+  two theme names and the CSS path are now checked and a value that is not
+  one line is dropped whole. The settings are strings in the schema, which
+  dconf hands to anything in the session, so the closed list the preferences
+  offer is not where this could be settled. Five unit tests cover it.
+- Documented on the same record that appearance writes are gathered over
+  120 ms and that the reload signal only goes out when the text changed, as
+  fifteen keys reach the file and a slider writes its key on every step.
+- Noted here, so nobody chases them again, the four suspicions the audit
+  raised and then refuted by measuring: 30 concurrent `ReloadConfig` calls
+  over D-Bus peak at one `ghostty +show-config` process rather than thirty;
+  `Gio._promisify` is idempotent on GJS 1.90.2, so calling it per use was
+  waste and not a fault; a launch that fails is already caught and logged;
+  and `disable()` cannot be caught holding a null `settings`, because
+  optional chaining does not evaluate the arguments of a call it skips.
+- Took the npm security fixes in the ESLint chain, all of them development
+  only: the extension declares no runtime dependencies at all.
