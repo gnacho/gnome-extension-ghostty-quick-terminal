@@ -118,6 +118,26 @@ elsewhere.
   and 72 with it, with `ctrl+enter` and `ctrl+shift+n` the two that go. The
   step asserts the difference is exactly two, so an empty answer cannot
   pass as a successful unbinding ever again.
+- The tab bar got its buttons, after the same report three times over:
+  no new tab, no splits, no overview, and nothing on screen suggesting any
+  of them existed. The first two answers were explanations, which was the
+  mistake. Ghostty has the menus: `window.ui` carries a `tab_context_menu`
+  and a `main_menu` with all four splits, New Tab, the command palette and
+  the Config submenu, and `surface.ui` carries a context menu with the same
+  material. What it has not is anywhere to put the buttons: the new tab
+  button, the View Open Tabs button and the main menu button all live in a
+  box inside `AdwTabBar` whose visibility is bound to
+  `titlebar_style_is_tabs`, and the pinned config sets `gtk-titlebar =
+  false` because a drop-down has no title bar. So the box was never shown.
+  `gtk-titlebar-style = tabs` draws the tab bar as the title bar and brings
+  all three along, which is now a preference, on by default.
+- The bar with a single tab is on by default too, and the setting no longer
+  depends on where the bar sits. It used to be silenced whenever the
+  location was left to the Ghostty config, which is how a window could end
+  up with one tab, no tab bar and therefore no button for a second tab: the
+  pointer could not reach the thing that would have made the bar appear.
+  Where the bar sits and whether it shows are two separate Ghostty
+  settings, and they are written separately now.
 - Ctrl, Shift and N went back too. Ghostty binds it to `new_window`, and
   the window it opens belongs to the same process, so it reads the same
   pinned config and comes up with no decoration and no title bar, while the

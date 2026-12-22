@@ -38,6 +38,11 @@ toggles the terminal, and a secondary click opens Ghostty's own menu, which
 a window without a title bar has nowhere else to put. A right click inside
 the terminal opens that same menu, since Ghostty puts it there itself.
 
+The tab bar carries a new tab button, a View Open Tabs button and a menu
+with the four splits. GTK keeps those in the title bar, which a drop-down
+has not, so the tab bar is drawn as the title bar to hold them. Turning that
+off in the preferences leaves no button for any of them.
+
 `Ctrl+Shift+D` opens Ghostty's tab overview. Ghostty leaves the overview
 unbound and draws its button in a title bar this window has not, so the
 extension adds the keybind to the config only the quick terminal reads. The

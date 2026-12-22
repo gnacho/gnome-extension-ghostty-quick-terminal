@@ -73,7 +73,7 @@ export function appearanceConfig({
     tabBar = 'config', tabBarAlways = false, opacity = null, theme = '',
     themeDark = '', fontSize = 0, padding = -1, cursorStyle = 'config',
     cursorBlink = 'config', confirmClose = 'config', windowTheme = 'config',
-    tabOverview = '',
+    tabOverview = '', tabBarButtons = false,
 } = {}) {
     const lines = [
         '# Written by the Ghostty quick terminal extension on every change.',
@@ -88,7 +88,20 @@ export function appearanceConfig({
     } else if (tabBar === 'top' || tabBar === 'bottom') {
         lines.push(`gtk-tabs-location = ${tabBar}`);
         lines.push(`window-show-tab-bar = ${tabBarAlways ? 'always' : 'auto'}`);
+    } else if (tabBarAlways) {
+        // Asking for the bar with a single tab says something even when
+        // where it sits is left to Ghostty. Not asking writes nothing, so
+        // `auto` is never pinned over a config that chose otherwise.
+        lines.push('window-show-tab-bar = always');
     }
+    // The new tab button, the View Open Tabs button and the main menu all
+    // live inside the tab bar, in a box GTK only shows when the title bar
+    // style is `tabs`. A drop-down has no title bar, so without this there
+    // is no button for any of them anywhere, and the menu that carries the
+    // four splits has nowhere to be. Hence a tab bar that is drawn as the
+    // title bar: it is the only place those buttons can exist here.
+    if (tabBarButtons && tabBar !== 'hidden')
+        lines.push('gtk-titlebar-style = tabs');
     if (opacity !== null)
         lines.push(`background-opacity = ${clampOpacity(opacity)}`);
     const themed = themeLine(theme, themeDark);

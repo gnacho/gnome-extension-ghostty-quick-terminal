@@ -24,11 +24,12 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `span` | `i` | `100` | Percentage of the work area across the drop axis, 10 to 100; not used when centered |
 | `alignment` | `s` | `'center'` | Where a partial span sits on its edge: `start`, `center` or `end` |
 | `tab-bar` | `s` | `'config'` | Tab bar placement: `config`, `hidden`, `top` or `bottom` |
-| `tab-bar-always` | `b` | `false` | Keeps the tab bar on screen with a single tab open |
+| `tab-bar-always` | `b` | `true` | Keeps the tab bar on screen with a single tab open |
 | `override-opacity` | `b` | `false` | Use `opacity` instead of the Ghostty config |
 | `opacity` | `d` | `0.95` | Background opacity, 0.1 to 1.0, when the override is on |
 | `theme` | `s` | `''` | Ghostty theme for the quick terminal, a name from `ghostty +list-themes`; empty keeps the configured one |
 | `theme-dark` | `s` | `''` | Ghostty theme while the system asks for dark; set with `theme` it becomes `light:a,dark:b` |
+| `tab-bar-buttons` | `b` | `true` | Draws the tab bar as the title bar, the only arrangement in which GTK shows the new tab button, the open tabs button and the menu holding the splits |
 | `tab-overview-shortcut` | `s` | `'ctrl+shift+d'` | Ghostty keybind that opens the native tab overview, written only to the file the quick terminal reads; empty writes nothing |
 | `window-theme` | `s` | `'config'` | Window theme: `config`, `auto`, `system`, `light`, `dark` or `ghostty` |
 | `font-size` | `i` | `0` | Font size in points, up to 72; `0` takes it from the Ghostty config |

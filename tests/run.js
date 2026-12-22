@@ -168,8 +168,12 @@ eq(lines({tabBar: 'hidden'}), ['window-show-tab-bar = never'],
     'hidden is about showing the bar, not about where it sits');
 eq(lines({tabBar: 'hidden', tabBarAlways: true}), ['window-show-tab-bar = never'],
     'a hidden bar ignores the single tab switch');
-eq(lines({tabBar: 'config', tabBarAlways: true}), [],
-    'the Ghostty config keeps both tab bar settings');
+// Where the bar sits and whether it shows with a single tab are two
+// Ghostty settings, so leaving the first to Ghostty no longer silences the
+// second. It used to, and that is what left a window with one tab and no
+// title bar with no button for a new tab anywhere on it.
+eq(lines({tabBar: 'config', tabBarAlways: false}), [],
+    'the Ghostty config keeps the tab bar to itself');
 eq(lines({opacity: 0.9}).at(-1), 'background-opacity = 0.9', 'opacity is written');
 eq(lines({opacity: 0}).at(-1), 'background-opacity = 0.1', 'opacity clamps to visible');
 eq(lines({opacity: 4}).at(-1), 'background-opacity = 1', 'opacity clamps to opaque');
@@ -280,6 +284,21 @@ eq(KEYBINDING_SCHEMAS.includes('org.gnome.shell.keybindings'), true, 'the shell 
 eq(conflictMessage(null), '', 'no conflict says nothing');
 eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
     true, 'the message names the owner');
+
+// The buttons in the tab bar, which are the only pointer route to a new tab
+// and to the overview: GTK keeps them in a title bar this window has not.
+eq(lines({tabBarButtons: true}).includes('gtk-titlebar-style = tabs'), true,
+    'the buttons ask for the tab bar as the title bar');
+eq(lines({tabBarButtons: false}).some(l => l.startsWith('gtk-titlebar-style')), false,
+    'no buttons writes no title bar style');
+eq(lines({tabBarButtons: true, tabBar: 'hidden'}).some(l => l.startsWith('gtk-titlebar-style')),
+    false, 'a bar that is not drawn carries no buttons');
+// The bar has to exist for a button in it to exist, so `always` is written
+// whatever the location says, and only `hidden` silences it.
+eq(lines({tabBar: 'config', tabBarAlways: true}).includes('window-show-tab-bar = always'),
+    true, 'a single tab keeps the bar even with the location left to Ghostty');
+eq(lines({tabBar: 'hidden', tabBarAlways: true}).includes('window-show-tab-bar = never'),
+    true, 'hidden beats always');
 
 // The tab overview keybind, which only exists because Ghostty binds no key
 // to it and the window has no title bar to click.

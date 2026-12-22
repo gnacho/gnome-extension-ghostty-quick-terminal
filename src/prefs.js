@@ -212,12 +212,23 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             subtitle: _('Off brings it in as soon as there are two'),
         });
         settings.bind('tab-bar-always', always, 'active', Gio.SettingsBindFlags.DEFAULT);
-        const syncAlways = () => {
-            always.sensitive = ['top', 'bottom'].includes(settings.get_string('tab-bar'));
+        const buttons = new Adw.SwitchRow({
+            title: _('Buttons in the tab bar'),
+            subtitle: _('A new tab button, the open tabs button and the menu holding the splits'),
+            tooltip_text: _('GTK keeps those buttons in the title bar, and a drop-down has none, so the tab bar is drawn as the title bar to hold them. Off leaves no button for any of them anywhere. The window controls come along, since they share that box.'),
+        });
+        settings.bind('tab-bar-buttons', buttons, 'active', Gio.SettingsBindFlags.DEFAULT);
+        // Hidden is the one choice both rows have nothing to say about: a
+        // bar that is not drawn has neither a single tab nor buttons.
+        const syncBar = () => {
+            const shown = settings.get_string('tab-bar') !== 'hidden';
+            always.sensitive = shown;
+            buttons.sensitive = shown;
         };
-        syncAlways();
-        settings.connect('changed::tab-bar', syncAlways);
+        syncBar();
+        settings.connect('changed::tab-bar', syncBar);
         group.add(always);
+        group.add(buttons);
 
         const override = new Adw.SwitchRow({
             title: _('Override the background opacity'),

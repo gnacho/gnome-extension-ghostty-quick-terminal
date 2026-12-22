@@ -66,9 +66,14 @@
       <description>Where Ghostty draws the tab bar of the quick terminal. Left and right are not offered because Ghostty does not have them. Hidden leaves the tabs reachable through the tab overview and the keyboard only.</description>
     </key>
     <key name="tab-bar-always" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Tab bar with a single tab</summary>
-      <description>Keeps the tab bar on screen with only one tab open. Off shows it as soon as there are two.</description>
+      <description>Keeps the tab bar on screen with only one tab open. Off shows it as soon as there are two, which on a window with no title bar means the buttons for a new tab and for the tab overview are not there until something else has already opened a second tab.</description>
+    </key>
+    <key name="tab-bar-buttons" type="b">
+      <default>true</default>
+      <summary>Buttons in the tab bar</summary>
+      <description>Draws the tab bar as the title bar, which is the only arrangement where GTK shows the new tab button, the View Open Tabs button and the main menu holding the four splits. A drop-down has no title bar of its own, so with this off there is no button for any of them anywhere and the pointer cannot reach them at all. It also brings the window controls along, which belong to that same box.</description>
     </key>
     <key name="override-opacity" type="b">
       <default>false</default>

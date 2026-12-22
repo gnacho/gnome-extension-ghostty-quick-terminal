@@ -109,9 +109,9 @@ msgstr ""
 msgid "Center"
 msgstr ""
 
-#: src/prefs.js:112 src/prefs.js:115 src/prefs.js:202 src/prefs.js:257
-#: src/prefs.js:260 src/prefs.js:263 src/prefs.js:266 src/prefs.js:329
-#: src/prefs.js:414 src/prefs.js:437
+#: src/prefs.js:112 src/prefs.js:115 src/prefs.js:202 src/prefs.js:268
+#: src/prefs.js:271 src/prefs.js:274 src/prefs.js:277 src/prefs.js:340
+#: src/prefs.js:425 src/prefs.js:448
 msgid "From the Ghostty config"
 msgstr ""
 
@@ -135,11 +135,11 @@ msgstr ""
 msgid "Puts the terminal away as soon as another window takes the keyboard"
 msgstr ""
 
-#: src/prefs.js:115 src/prefs.js:260 src/prefs.js:263
+#: src/prefs.js:115 src/prefs.js:271 src/prefs.js:274
 msgid "Off"
 msgstr ""
 
-#: src/prefs.js:115 src/prefs.js:260 src/prefs.js:263
+#: src/prefs.js:115 src/prefs.js:271 src/prefs.js:274
 msgid "On"
 msgstr ""
 
@@ -241,109 +241,124 @@ msgstr ""
 msgid "Off brings it in as soon as there are two"
 msgstr ""
 
-#: src/prefs.js:223
+#: src/prefs.js:216
+msgid "Buttons in the tab bar"
+msgstr ""
+
+#: src/prefs.js:217
+msgid "A new tab button, the open tabs button and the menu holding the splits"
+msgstr ""
+
+#: src/prefs.js:218
+msgid ""
+"GTK keeps those buttons in the title bar, and a drop-down has none, so the "
+"tab bar is drawn as the title bar to hold them. Off leaves no button for any "
+"of them anywhere. The window controls come along, since they share that box."
+msgstr ""
+
+#: src/prefs.js:234
 msgid "Override the background opacity"
 msgstr ""
 
-#: src/prefs.js:224
+#: src/prefs.js:235
 msgid "Off keeps background-opacity from the Ghostty config"
 msgstr ""
 
-#: src/prefs.js:237
+#: src/prefs.js:248
 msgid "Background opacity"
 msgstr ""
 
-#: src/prefs.js:244
+#: src/prefs.js:255
 msgid "Font size"
 msgstr ""
 
-#: src/prefs.js:245
+#: src/prefs.js:256
 msgid "Points; 0 takes the size from the Ghostty config"
 msgstr ""
 
-#: src/prefs.js:250
+#: src/prefs.js:261
 msgid "Window padding"
 msgstr ""
 
-#: src/prefs.js:251
+#: src/prefs.js:262
 msgid ""
 "Pixels between the text and the edge; -1 takes it from the Ghostty config"
 msgstr ""
 
-#: src/prefs.js:255
+#: src/prefs.js:266
 msgid "Cursor"
 msgstr ""
 
-#: src/prefs.js:256
+#: src/prefs.js:267
 msgid "Shape of the cursor"
 msgstr ""
 
-#: src/prefs.js:257
+#: src/prefs.js:268
 msgid "Bar"
 msgstr ""
 
-#: src/prefs.js:257
+#: src/prefs.js:268
 msgid "Block"
 msgstr ""
 
-#: src/prefs.js:257
+#: src/prefs.js:268
 msgid "Hollow block"
 msgstr ""
 
-#: src/prefs.js:257
+#: src/prefs.js:268
 msgid "Underline"
 msgstr ""
 
-#: src/prefs.js:258
+#: src/prefs.js:269
 msgid "Cursor blink"
 msgstr ""
 
-#: src/prefs.js:259
+#: src/prefs.js:270
 msgid ""
 "The Ghostty config also leaves it to whatever is running in the terminal"
 msgstr ""
 
-#: src/prefs.js:261
+#: src/prefs.js:272
 msgid "Confirm before closing"
 msgstr ""
 
-#: src/prefs.js:262
+#: src/prefs.js:273
 msgid "Asks before closing a tab or split with something still running in it"
 msgstr ""
 
-#: src/prefs.js:264
+#: src/prefs.js:275
 msgid "Window theme"
 msgstr ""
 
-#: src/prefs.js:265
+#: src/prefs.js:276
 msgid "Which theme the window itself follows"
 msgstr ""
 
-#: src/prefs.js:266
+#: src/prefs.js:277
 msgid "From the background colour"
 msgstr ""
 
-#: src/prefs.js:266
+#: src/prefs.js:277
 msgid "From the system"
 msgstr ""
 
-#: src/prefs.js:267
+#: src/prefs.js:278
 msgid "Dark"
 msgstr ""
 
-#: src/prefs.js:267
+#: src/prefs.js:278
 msgid "Ghostty colours"
 msgstr ""
 
-#: src/prefs.js:267
+#: src/prefs.js:278
 msgid "Light"
 msgstr ""
 
-#: src/prefs.js:270
+#: src/prefs.js:281
 msgid "Tab overview shortcut"
 msgstr ""
 
-#: src/prefs.js:271
+#: src/prefs.js:282
 msgid ""
 "Ghostty binds no key to its tab overview, and a drop-down has no title bar "
 "to click, so the extension adds this one to the config only the quick "
@@ -351,96 +366,96 @@ msgid ""
 "adds nothing."
 msgstr ""
 
-#: src/prefs.js:277
+#: src/prefs.js:288
 msgid "Theme"
 msgstr ""
 
-#: src/prefs.js:278
+#: src/prefs.js:289
 msgid ""
 "Every theme Ghostty ships, searchable. The ones it signs itself come first, "
 "then a few widely used ones, and the rest stays alphabetical."
 msgstr ""
 
-#: src/prefs.js:280
+#: src/prefs.js:291
 msgid "Dark theme"
 msgstr ""
 
-#: src/prefs.js:281
+#: src/prefs.js:292
 msgid ""
 "Filled in alongside the theme above, the terminal follows the system light "
 "and dark preference. Left empty, the theme above is used for both."
 msgstr ""
 
-#: src/prefs.js:315
+#: src/prefs.js:326
 msgid "From Ghostty"
 msgstr ""
 
-#: src/prefs.js:316
+#: src/prefs.js:327
 msgid "Widely used"
 msgstr ""
 
-#: src/prefs.js:317
+#: src/prefs.js:328
 msgid "Everything else"
 msgstr ""
 
-#: src/prefs.js:318
+#: src/prefs.js:329
 msgid "Not installed"
 msgstr ""
 
-#: src/prefs.js:414
+#: src/prefs.js:425
 msgid "Focused window"
 msgstr ""
 
-#: src/prefs.js:414
+#: src/prefs.js:425
 msgid "Monitor under the pointer"
 msgstr ""
 
-#: src/prefs.js:414
+#: src/prefs.js:425
 msgid "Primary monitor"
 msgstr ""
 
-#: src/prefs.js:425
+#: src/prefs.js:436
 msgid "Monitor"
 msgstr ""
 
-#: src/prefs.js:426
+#: src/prefs.js:437
 msgid "Screen the terminal drops on"
 msgstr ""
 
-#: src/prefs.js:438
+#: src/prefs.js:449
 msgid ""
 "The first rows mirror the quick-terminal keys in your Ghostty config, which "
 "is where their default comes from. Anything set here wins over the file."
 msgstr ""
 
-#: src/prefs.js:441
+#: src/prefs.js:452
 msgid "Ghostty configuration reference"
 msgstr ""
 
-#: src/prefs.js:442
+#: src/prefs.js:453
 msgid "quick-terminal-position and related keys"
 msgstr ""
 
-#: src/prefs.js:454
+#: src/prefs.js:465
 msgid "Set shortcut"
 msgstr ""
 
-#: src/prefs.js:463
+#: src/prefs.js:474
 msgid "Press a key combination."
 msgstr ""
 
-#: src/prefs.js:464
+#: src/prefs.js:475
 msgid "Backspace clears it. Escape cancels."
 msgstr ""
 
-#: src/prefs.js:499
+#: src/prefs.js:510
 msgid "Combination already in use"
 msgstr ""
 
-#: src/prefs.js:502
+#: src/prefs.js:513
 msgid "Cancel"
 msgstr ""
 
-#: src/prefs.js:503
+#: src/prefs.js:514
 msgid "Set anyway"
 msgstr ""
