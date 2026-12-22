@@ -17,6 +17,7 @@ import {
     sameRect,
     sizePercentFromPointer,
     sizePercentFromRect,
+    spanPercentFromRect,
     stepPercent,
     targetRect,
 } from './geometry.js';
@@ -500,7 +501,9 @@ export class QuickTerminal {
     _computeTarget(monitor = this._monitorIndex()) {
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         return targetRect(workArea, this._config.position,
-            clampFraction(this._settings.get_int('size')));
+            clampFraction(this._settings.get_int('size')),
+            clampFraction(this._settings.get_int('span')),
+            this._settings.get_string('alignment'));
     }
 
     _place() {
@@ -602,10 +605,22 @@ export class QuickTerminal {
         if (window !== this._window || !RESIZE_GRAB_OPS.has(op))
             return;
         const workArea = Main.layoutManager.getWorkAreaForMonitor(window.get_monitor());
-        const percent = sizePercentFromRect(workArea, window.get_frame_rect(), this._config.position);
-        if (percent !== this._settings.get_int('size'))
+        const rect = window.get_frame_rect();
+        const position = this._config.position;
+        const percent = sizePercentFromRect(workArea, rect, position);
+        const span = spanPercentFromRect(workArea, rect, position);
+        let changed = false;
+        if (percent !== this._settings.get_int('size')) {
             this._settings.set_int('size', percent);
-        else
+            changed = true;
+        }
+        // A centered terminal takes both axes from the size, so there is no
+        // span to read back from it.
+        if (position !== 'center' && span !== this._settings.get_int('span')) {
+            this._settings.set_int('span', span);
+            changed = true;
+        }
+        if (!changed)
             this._place();
     }
 

@@ -7,6 +7,7 @@ import {
     sameRect,
     sizePercentFromPointer,
     sizePercentFromRect,
+    spanPercentFromRect,
     stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
@@ -46,6 +47,21 @@ eq(targetRect(wa, 'left', 0.5), {x: 0, y: 32, width: 640, height: 768}, 'left re
 eq(targetRect(wa, 'right', 0.5), {x: 640, y: 32, width: 640, height: 768}, 'right rect');
 eq(targetRect(wa, 'center', 0.5), {x: 320, y: 224, width: 640, height: 384}, 'center rect');
 eq(targetRect(wa, 'bogus', 0.4), targetRect(wa, 'top', 0.4), 'unknown position acts as top');
+eq(targetRect(wa, 'top', 0.4, 1, 'center'), targetRect(wa, 'top', 0.4), 'a full span is the old behaviour');
+eq(targetRect(wa, 'top', 0.4, 0.5), {x: 320, y: 32, width: 640, height: 307}, 'half a span is centered');
+eq(targetRect(wa, 'top', 0.4, 0.5, 'start'), {x: 0, y: 32, width: 640, height: 307}, 'start hugs the left');
+eq(targetRect(wa, 'top', 0.4, 0.5, 'end'), {x: 640, y: 32, width: 640, height: 307}, 'end hugs the right');
+eq(targetRect(wa, 'bottom', 0.4, 0.5, 'end'), {x: 640, y: 493, width: 640, height: 307}, 'the span works from the bottom too');
+eq(targetRect(wa, 'left', 0.5, 0.5, 'start'), {x: 0, y: 32, width: 640, height: 384}, 'a side terminal spans vertically');
+eq(targetRect(wa, 'right', 0.5, 0.5, 'end'), {x: 640, y: 416, width: 640, height: 384}, 'end is the bottom on a side');
+eq(targetRect(wa, 'left', 0.5, 0.5, 'bogus'), targetRect(wa, 'left', 0.5, 0.5, 'center'), 'an unknown alignment centers');
+eq(targetRect(wa, 'center', 0.5, 0.5, 'start'), targetRect(wa, 'center', 0.5), 'a centered terminal ignores the span');
+eq(handleRect(wa, targetRect(wa, 'top', 0.4, 0.5, 'end'), 'top'),
+    {x: 640, y: 335, width: 640, height: 8, axis: 'vertical'}, 'the handle follows a partial span');
+eq(spanPercentFromRect(wa, targetRect(wa, 'top', 0.4, 0.5, 'end'), 'top'), 50, 'a dragged span reads back');
+eq(spanPercentFromRect(wa, targetRect(wa, 'left', 0.5, 0.75, 'start'), 'left'), 75, 'a side span reads back');
+eq(spanPercentFromRect(wa, targetRect(wa, 'top', 0.4), 'top'), 100, 'a full width reads as 100');
+eq(spanPercentFromRect({x: 0, y: 0, width: 0, height: 0}, wa, 'top'), 100, 'an empty work area reads as 100');
 
 const rect = {x: 0, y: 32, width: 1280, height: 307};
 eq(hiddenState('top', rect), {x: 0, y: -307, opacity: 255}, 'hidden above the top');

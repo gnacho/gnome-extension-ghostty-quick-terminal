@@ -6,6 +6,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {ALIGNMENTS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
 import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflicts.js';
 
@@ -95,6 +96,28 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         size.subtitle = 'Percent of the work area along the drop axis';
         settings.bind('size', size, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(size);
+
+        const span = Adw.SpinRow.new_with_range(10, 100, 5);
+        span.title = 'Span';
+        span.subtitle = 'Percent of the work area across the drop axis, ignored when centered';
+        settings.bind('span', span, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(span);
+
+        const alignmentRow = new Adw.ComboRow({
+            title: 'Alignment',
+            subtitle: 'Where a terminal narrower than the screen sits along its edge',
+            model: Gtk.StringList.new(['Start', 'Center', 'End']),
+            selected: Math.max(0, ALIGNMENTS.indexOf(settings.get_string('alignment'))),
+        });
+        alignmentRow.connect('notify::selected',
+            () => settings.set_string('alignment', ALIGNMENTS[alignmentRow.selected]));
+        // Across the whole edge there is nothing left to align.
+        const syncAlignment = () => {
+            alignmentRow.sensitive = settings.get_int('span') < 100;
+        };
+        syncAlignment();
+        settings.connect('changed::span', syncAlignment);
+        group.add(alignmentRow);
 
         const panelIcon = new Adw.SwitchRow({
             title: 'Panel icon',

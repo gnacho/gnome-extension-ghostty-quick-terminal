@@ -87,6 +87,13 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- The terminal can now cover part of its edge instead of the whole of it,
+  aligned to the start, the centre or the end. This is the one idea from
+  ddterm worth taking, rather than a setting Ghostty already has: on a wide
+  screen a drop-down from edge to edge is a long way for the eyes, and
+  `ghostty +show-config --default` has no key for it, so ADR 0003 is not in
+  the way. Resizing the window sideways reads the span back, which it has to:
+  otherwise the next placement would undo the drag.
 - Checked whether plugging a monitor in or out needs its own handler now
   that a setting can name a connector, since neither this extension nor the
   other quick-terminal extensions listen for `monitors-changed`. It does

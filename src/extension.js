@@ -48,6 +48,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.replace());
         this._monitorChangedId = this._settings.connect('changed::monitor',
             () => this._terminal.replace());
+        this._spanChangedId = this._settings.connect('changed::span',
+            () => this._terminal.replace());
+        this._alignmentChangedId = this._settings.connect('changed::alignment',
+            () => this._terminal.replace());
         this._panelIcon = null;
         this._panelIconChangedId = this._settings.connect('changed::panel-icon',
             () => this._syncPanelIcon());
@@ -70,6 +74,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         Main.wm.removeKeybinding('size-inc');
         Main.wm.removeKeybinding('size-dec');
         this._settings.disconnect(this._sizeChangedId);
+        this._settings.disconnect(this._spanChangedId);
+        this._settings.disconnect(this._alignmentChangedId);
         this._settings.disconnect(this._monitorChangedId);
         this._settings.disconnect(this._panelIconChangedId);
         this._panelIcon?.destroy();

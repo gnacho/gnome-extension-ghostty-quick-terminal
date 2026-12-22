@@ -23,6 +23,22 @@
       <summary>Size</summary>
       <description>Percentage of the work area the terminal takes along the axis it drops from. Height for top and bottom, width for left and right, both for center.</description>
     </key>
+    <key name="span" type="i">
+      <range min="10" max="100"/>
+      <default>100</default>
+      <summary>Span</summary>
+      <description>Percentage of the work area the terminal takes across the axis it drops from. Width for top and bottom, height for left and right. Does not apply to center, which is sized on both axes by the size above.</description>
+    </key>
+    <key name="alignment" type="s">
+      <choices>
+        <choice value="start"/>
+        <choice value="center"/>
+        <choice value="end"/>
+      </choices>
+      <default>'center'</default>
+      <summary>Alignment</summary>
+      <description>Where a terminal narrower than the work area sits along the edge it drops from: start is left for top and bottom and top for left and right.</description>
+    </key>
     <key name="monitor" type="s">
       <default>'config'</default>
       <summary>Monitor</summary>

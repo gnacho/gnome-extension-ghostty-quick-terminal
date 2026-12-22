@@ -45,9 +45,10 @@ quick-terminal-animation-duration = 0.15
 ```
 
 Changes apply when the file is saved. The extension keeps the shortcuts, the
-size along the drop axis, the Ghostty command, which monitor to drop on, an
-optional panel icon, and the look of this window alone: tab bar at the
-bottom, background opacity and theme. Open them with:
+size along the drop axis, how much of the edge it covers and where, the
+Ghostty command, which monitor to drop on, an optional panel icon, and the
+look of this window alone: tab bar at the bottom, background opacity and
+theme. Open them with:
 
 ```sh
 gnome-extensions prefs ghostty-quick-terminal@abn.is
