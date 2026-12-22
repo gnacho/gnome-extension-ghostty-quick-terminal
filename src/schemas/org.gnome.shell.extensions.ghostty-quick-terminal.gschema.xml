@@ -23,6 +23,16 @@
       <summary>Size</summary>
       <description>Percentage of the work area the terminal takes along the axis it drops from. Height for top and bottom, width for left and right, both for center.</description>
     </key>
+    <key name="toggle-maximize" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Maximize shortcut</summary>
+      <description>Keybinding that fills the work area with the focused terminal and puts it back. Unset by default because the shell takes the combination for itself while it is set.</description>
+    </key>
+    <key name="maximize" type="b">
+      <default>false</default>
+      <summary>Maximized</summary>
+      <description>Fills the work area, leaving the size and span below untouched so that turning this off puts the terminal back where it was.</description>
+    </key>
     <key name="span" type="i">
       <range min="10" max="100"/>
       <default>100</default>

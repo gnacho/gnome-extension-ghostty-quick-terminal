@@ -150,10 +150,20 @@ export class QuickTerminal {
         this._client?.reloadConfig();
     }
 
+    // Fills the work area and puts the terminal back. Like the resize, it
+    // only acts on a focused terminal.
+    toggleMaximize() {
+        if (!this._window || this._state !== 'visible' || !this._window.has_focus())
+            return;
+        this._settings.set_boolean('maximize', !this._settings.get_boolean('maximize'));
+    }
+
     // Keyboard resize. It only acts on a focused terminal, so the binding
     // leaves the size alone while the drop-down is hidden or in the back.
     adjustSize(delta) {
         if (!this._window || this._state !== 'visible' || !this._window.has_focus())
+            return;
+        if (this._settings.get_boolean('maximize'))
             return;
         const current = this._settings.get_int('size');
         const percent = stepPercent(current, delta);
@@ -506,6 +516,11 @@ export class QuickTerminal {
 
     _computeTarget(monitor = this._monitorIndex()) {
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
+        // Maximized is a state of its own rather than a size of 100: the
+        // size and span keep their values, so turning it off puts the
+        // terminal back without anything having to remember them.
+        if (this._settings.get_boolean('maximize'))
+            return targetRect(workArea, this._config.position, 1, 1);
         return targetRect(workArea, this._config.position,
             clampFraction(this._settings.get_int('size')),
             clampFraction(this._settings.get_int('span')),
@@ -616,6 +631,11 @@ export class QuickTerminal {
         const percent = sizePercentFromRect(workArea, rect, position);
         const span = spanPercentFromRect(workArea, rect, position);
         let changed = false;
+        // Dragging a maximized window is asking for a size again.
+        if (this._settings.get_boolean('maximize')) {
+            this._settings.set_boolean('maximize', false);
+            changed = true;
+        }
         if (percent !== this._settings.get_int('size')) {
             this._settings.set_int('size', percent);
             changed = true;

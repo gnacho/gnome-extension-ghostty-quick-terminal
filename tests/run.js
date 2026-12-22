@@ -56,6 +56,11 @@ eq(targetRect(wa, 'left', 0.5, 0.5, 'start'), {x: 0, y: 32, width: 640, height: 
 eq(targetRect(wa, 'right', 0.5, 0.5, 'end'), {x: 640, y: 416, width: 640, height: 384}, 'end is the bottom on a side');
 eq(targetRect(wa, 'left', 0.5, 0.5, 'bogus'), targetRect(wa, 'left', 0.5, 0.5, 'center'), 'an unknown alignment centers');
 eq(targetRect(wa, 'center', 0.5, 0.5, 'start'), targetRect(wa, 'center', 0.5), 'a centered terminal ignores the span');
+// Maximized is this, for every position: the whole work area.
+for (const position of ['top', 'bottom', 'left', 'right', 'center']) {
+    eq(targetRect(wa, position, 1, 1), {x: wa.x, y: wa.y, width: wa.width, height: wa.height},
+        `maximized fills the work area from the ${position}`);
+}
 eq(handleRect(wa, targetRect(wa, 'top', 0.4, 0.5, 'end'), 'top'),
     {x: 640, y: 335, width: 640, height: 8, axis: 'vertical'}, 'the handle follows a partial span');
 eq(spanPercentFromRect(wa, targetRect(wa, 'top', 0.4, 0.5, 'end'), 'top'), 50, 'a dragged span reads back');

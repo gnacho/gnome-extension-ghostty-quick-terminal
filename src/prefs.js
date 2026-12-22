@@ -12,7 +12,7 @@ import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflict
 
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
 
-const SHORTCUT_KEYS = ['toggle', 'size-inc', 'size-dec'];
+const SHORTCUT_KEYS = ['toggle', 'size-inc', 'size-dec', 'toggle-maximize'];
 
 export default class GhosttyQuickTerminalPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -39,6 +39,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             'Grow the terminal', 'Adds 5 percent along the drop axis'));
         group.add(this._shortcutRow(window, settings, 'size-dec',
             'Shrink the terminal', 'Removes 5 percent along the drop axis'));
+        group.add(this._shortcutRow(window, settings, 'toggle-maximize',
+            'Maximize the terminal', 'Fills the screen and puts it back, size and span kept'));
         return group;
     }
 

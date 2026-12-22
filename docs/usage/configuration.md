@@ -45,6 +45,7 @@ or from the Extensions app.
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
 | Span | 100 percent | How much of the other axis the terminal covers: width for top and bottom, height for left and right. Full width across an ultrawide is a long way for the eyes to travel, and Ghostty has no setting of its own for this. A centered terminal is sized on both axes by Size, so Span does not apply to it |
 | Alignment | Center | Where a terminal narrower than the screen sits along its edge. Start is left for top and bottom, top for left and right. Resizing the window sideways updates Span, and Alignment then decides where the narrower window sits |
+| Maximize | Off | Fills the work area for as long as it is on, with a shortcut of its own. Size and Span keep their values, so turning it off puts the terminal back where it was. The resize shortcuts do nothing while it is on, since there is nothing left to resize |
 | Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
 | Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config |
 | Theme | from the Ghostty config | A Ghostty theme for the quick terminal only. Use a name from `ghostty +list-themes`, capitals included; a name Ghostty does not know is ignored and the terminal still opens |

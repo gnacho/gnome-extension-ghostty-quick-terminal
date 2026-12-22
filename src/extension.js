@@ -49,6 +49,11 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         Main.wm.addKeybinding('size-dec', this._settings,
             Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
             () => this._terminal.adjustSize(-SIZE_STEP));
+        Main.wm.addKeybinding('toggle-maximize', this._settings,
+            Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL,
+            () => this._terminal.toggleMaximize());
+        this._maximizeChangedId = this._settings.connect('changed::maximize',
+            () => this._terminal.replace());
         this._sizeChangedId = this._settings.connect('changed::size',
             () => this._terminal.replace());
         this._monitorChangedId = this._settings.connect('changed::monitor',
@@ -81,6 +86,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         Main.wm.removeKeybinding('toggle');
         Main.wm.removeKeybinding('size-inc');
         Main.wm.removeKeybinding('size-dec');
+        Main.wm.removeKeybinding('toggle-maximize');
+        this._settings.disconnect(this._maximizeChangedId);
         this._settings.disconnect(this._sizeChangedId);
         this._settings.disconnect(this._spanChangedId);
         this._settings.disconnect(this._alignmentChangedId);

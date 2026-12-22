@@ -87,6 +87,16 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Maximize is a state of its own rather than a size of 100 percent, which is
+  how ddterm does it and is better than what I had in mind: the size and the
+  span keep their values while it is on, so turning it off puts the terminal
+  back without anything having to remember where it was. The shortcut has no
+  combination by default for the same reason the resize ones do not, and
+  F11, which ddterm uses, would be worse than most: the shell would hold it
+  for this while every application lost its full screen key. The resize
+  shortcuts do nothing while maximized, the same way they do nothing while
+  the terminal is hidden, and dragging the window with the window manager
+  turns it off, since that is asking for a size again.
 - Appearance settings apply to the terminal that is already open, which took
   finding out that a reload does not help a command line flag. Ghostty's
   `Config.load` rebuilds everything from defaults, the user's files, the

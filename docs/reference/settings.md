@@ -14,6 +14,8 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `toggle` | `as` | `['<Control>grave']` | Keybinding that shows, focuses or hides the terminal |
 | `size-inc` | `as` | `[]` | Keybinding that grows the focused terminal by 5 percent |
 | `size-dec` | `as` | `[]` | Keybinding that shrinks the focused terminal by 5 percent |
+| `toggle-maximize` | `as` | `[]` | Keybinding that fills the work area with the focused terminal and puts it back |
+| `maximize` | `b` | `false` | Fills the work area, leaving `size` and `span` untouched |
 | `monitor` | `s` | `'config'` | Monitor to drop on: `config`, `focused`, `primary`, `pointer`, or a connector name such as `DP-1` |
 | `size` | `i` | `40` | Percentage of the work area along the drop axis, 10 to 100 |
 | `span` | `i` | `100` | Percentage of the work area across the drop axis, 10 to 100; not used when centered |
