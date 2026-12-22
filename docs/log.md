@@ -87,6 +87,12 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Fixed two environment assumptions in the headless harness: it read the
+  translated `State:` label from `gnome-extensions`, which fails on a
+  non-English system, and it measured the workspace switch against the
+  default wallpaper, which is dark when the JXL does not decode in a
+  headless session. Locale is now pinned to C and the background is a solid
+  white colour.
 - Checked the appearance flags against Ghostty 1.4.0: the command line beats
   the user config and loses to the file passed with `--config-file`,
   `gtk-tabs-location` takes `top` or `bottom` only, the bottom tab bar does

@@ -18,6 +18,10 @@ sandbox=$root/build/headless
 # because services it activates (dconf in particular) inherit it. Otherwise
 # sandbox writes land in the real profile.
 export XDG_CONFIG_HOME=$sandbox/config XDG_DATA_HOME=$sandbox/data XDG_CACHE_HOME=$sandbox/cache
+# The checks below read labels out of gnome-extensions and the shell log, and
+# both are translated. On a Spanish system `State:` reads `Estado:` and the
+# harness fails on a healthy extension.
+export LC_ALL=C LANGUAGE=
 export WAYLAND_DISPLAY=wayland-ghostty-test GNOME_SHELL_SESSION_MODE=user
 unset DISPLAY XDG_SESSION_ID XDG_SESSION_TYPE
 
@@ -172,9 +176,18 @@ step 'toggling around the overview is clean'
 # opacity, so a hidden terminal used to be drawn over the whole transition.
 # Only pixels can tell, so screenshot the slowed down transition and measure
 # the strip the terminal occupies: dark while it is shown and rides along,
-# the bright default wallpaper while it is hidden.
+# a bright background while it is hidden.
 gsettings set org.gnome.mutter dynamic-workspaces false
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 2
+# That reading needs a bright background, and the default wallpaper is not one
+# everywhere: a JXL that does not decode in a headless session leaves a dark
+# surface, so a terminal that is not drawn reads as drawn. A solid white
+# colour makes the measurement depend on the terminal alone.
+gsettings set org.gnome.desktop.background picture-uri ''
+gsettings set org.gnome.desktop.background picture-uri-dark ''
+gsettings set org.gnome.desktop.background color-shading-type solid
+gsettings set org.gnome.desktop.background primary-color '#ffffff'
+sleep 1
 # Mean luminance of the terminal's strip, well inside it on both axes.
 strip_luminance() {
   python3 - "$1" <<'PY'
