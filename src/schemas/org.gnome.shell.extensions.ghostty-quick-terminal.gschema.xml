@@ -162,6 +162,11 @@
       <summary>Cursor blink</summary>
       <description>Whether the cursor blinks. The default leaves it to the Ghostty config and to whatever is running in the terminal.</description>
     </key>
+    <key name="tab-overview-shortcut" type="s">
+      <default>'ctrl+shift+d'</default>
+      <summary>Tab overview keybind</summary>
+      <description>Ghostty keybinding that opens the native tab overview, written to the config file only the quick terminal reads so it never reaches a Ghostty window that has a title bar to click. Ghostty binds no key to the overview itself, which is why a drop-down with no title bar has no way to it. Empty writes nothing. The combination is Ghostty's own syntax, lower case and joined with plus signs.</description>
+    </key>
     <key name="confirm-close" type="s">
       <choices>
         <choice value="config"/>

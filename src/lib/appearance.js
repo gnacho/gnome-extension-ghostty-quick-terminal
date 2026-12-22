@@ -50,10 +50,30 @@ function clampInt(value, max) {
     return Math.min(max, n);
 }
 
+// Ghostty binds 74 keys out of the box and the tab overview is not one of
+// them, so a drop-down with tabs has no way to show them: the overview lives
+// behind an action Ghostty publishes to nobody and a title bar this window
+// does not have. The keybind goes in the extension's own config file, which
+// only the quick terminal reads, so it never reaches the Ghostty windows
+// that do have a title bar to click.
+//
+// Anything that is not a plain combination is dropped rather than written.
+// Ghostty parses its config line by line and a line it cannot read is a
+// warning in a log nobody is watching, so the check happens here.
+const KEYBIND = /^[a-z0-9_+]+$/;
+
+function overviewLine(shortcut) {
+    const combo = String(shortcut).trim().toLowerCase();
+    if (combo === '' || !KEYBIND.test(combo))
+        return null;
+    return `keybind = ${combo}=toggle_tab_overview`;
+}
+
 export function appearanceConfig({
     tabBar = 'config', tabBarAlways = false, opacity = null, theme = '',
     themeDark = '', fontSize = 0, padding = -1, cursorStyle = 'config',
     cursorBlink = 'config', confirmClose = 'config', windowTheme = 'config',
+    tabOverview = '',
 } = {}) {
     const lines = [
         '# Written by the Ghostty quick terminal extension on every change.',
@@ -92,5 +112,8 @@ export function appearanceConfig({
         lines.push(`cursor-style-blink = ${cursorBlink === 'on'}`);
     if (TRISTATE.includes(confirmClose) && confirmClose !== 'config')
         lines.push(`confirm-close-surface = ${confirmClose === 'on'}`);
+    const overview = overviewLine(tabOverview);
+    if (overview !== null)
+        lines.push(overview);
     return `${lines.join('\n')}\n`;
 }

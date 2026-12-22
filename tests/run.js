@@ -281,6 +281,19 @@ eq(conflictMessage(null), '', 'no conflict says nothing');
 eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
     true, 'the message names the owner');
 
+// The tab overview keybind, which only exists because Ghostty binds no key
+// to it and the window has no title bar to click.
+eq(lines({tabOverview: 'ctrl+shift+d'}).includes('keybind = ctrl+shift+d=toggle_tab_overview'),
+    true, 'the overview keybind is written');
+eq(lines({tabOverview: ''}).some(line => line.startsWith('keybind')), false,
+    'no shortcut writes no keybind');
+eq(lines({tabOverview: '  CTRL+Shift+D  '}).includes('keybind = ctrl+shift+d=toggle_tab_overview'),
+    true, 'the combination is trimmed and lowered');
+eq(lines({tabOverview: 'ctrl+shift+d=quit'}).some(line => line.startsWith('keybind')), false,
+    'a combination carrying its own action is dropped');
+eq(lines({tabOverview: 'ctrl+shift+d\nquit = true'}).some(line => line.startsWith('keybind')),
+    false, 'a combination carrying another line is dropped');
+
 // Themes. The listing carries a marker for where each one came from, and
 // a name can have brackets of its own, which is the case worth pinning.
 eq(parseThemes('Dracula (resources)\nNord (user)\n').join('|'), 'Dracula|Nord',

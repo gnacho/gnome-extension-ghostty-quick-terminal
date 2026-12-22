@@ -25,7 +25,7 @@ let parked = null;
 const APPEARANCE_KEYS = [
     'tab-bar', 'tab-bar-always', 'override-opacity', 'opacity', 'theme',
     'theme-dark', 'window-theme', 'font-size', 'padding', 'cursor-style',
-    'cursor-blink', 'confirm-close',
+    'cursor-blink', 'confirm-close', 'tab-overview-shortcut',
 ];
 
 // Settings that describe the window the shell draws rather than the terminal
@@ -150,6 +150,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 : null,
             theme: this._settings.get_string('theme'),
             themeDark: this._settings.get_string('theme-dark'),
+            tabOverview: this._settings.get_string('tab-overview-shortcut'),
             windowTheme: this._settings.get_string('window-theme'),
             fontSize: this._settings.get_int('font-size'),
             padding: this._settings.get_int('padding'),

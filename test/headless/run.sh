@@ -570,10 +570,13 @@ step 'the resize shortcuts step the size only while focused'
 # while the command line stays as it was started with.
 appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
 [[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
-# Nothing but comments and blank lines: every appearance key defaults to
-# leaving the Ghostty config alone, so the file it writes says nothing.
-! grep -qvE '^(#|$)' "$appearance_conf" \
-  || fail "the default appearance file says something: $(cat "$appearance_conf")"
+# Every appearance key defaults to leaving the Ghostty config alone, so the
+# only line the file carries out of the box is the tab overview keybind, and
+# that one only because Ghostty leaves the overview unbound: it adds a way in
+# where there was none rather than changing something that already worked.
+default_lines=$(grep -vE '^(#|$)' "$appearance_conf" || true)
+[[ "$default_lines" == 'keybind = ctrl+shift+d=toggle_tab_overview' ]] \
+  || fail "the default appearance file says something else: $default_lines"
 
 # A dark theme and then a light one, on the terminal that is already open.
 ext_call Show >/dev/null
@@ -607,6 +610,7 @@ ext_settings set cursor-blink off
 ext_settings set confirm-close off
 ext_settings set window-theme dark
 ext_settings set theme-dark 'Builtin Dark'
+ext_settings set tab-overview-shortcut 'ctrl+shift+d'
 sleep 2
 python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wrong: $(cat "$appearance_conf")"
 import sys
@@ -615,10 +619,23 @@ for key in ('gtk-tabs-location = bottom', 'window-show-tab-bar = always',
             'background-opacity = 0.8', 'theme = light:Builtin Light,dark:Builtin Dark',
             'window-theme = dark', 'font-size = 13', 'window-padding-x = 8',
             'window-padding-y = 8', 'cursor-style = bar',
-            'cursor-style-blink = false', 'confirm-close-surface = false'):
+            'cursor-style-blink = false', 'confirm-close-surface = false',
+            'keybind = ctrl+shift+d=toggle_tab_overview'):
     assert key in lines, (key, lines)
 print('headless: every appearance setting is in the file')
 PY_FILE
+
+# A value that is not a plain combination writes no keybind at all: Ghostty
+# would take the bad line as a warning in a log nobody reads.
+ext_settings set tab-overview-shortcut 'ctrl+shift+d=quit'
+sleep 2
+! grep -q '^keybind' "$appearance_conf" \
+  || fail "a bad combination reached the file: $(grep '^keybind' "$appearance_conf")"
+ext_settings set tab-overview-shortcut 'ctrl+shift+d'
+sleep 2
+grep -q '^keybind = ctrl+shift+d=toggle_tab_overview' "$appearance_conf" \
+  || fail "the overview keybind did not come back: $(cat "$appearance_conf")"
+step 'a bad overview combination is kept out of the config'
 
 # Restarting the terminal has to pass both files, appearance first.
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')

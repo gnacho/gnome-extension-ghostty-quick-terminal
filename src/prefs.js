@@ -266,6 +266,13 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             [_('From the Ghostty config'), _('From the background colour'), _('From the system'),
                 _('Light'), _('Dark'), _('Ghostty colours')]));
 
+        const overview = new Adw.EntryRow({
+            title: _('Tab overview shortcut'),
+            tooltip_text: _('Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing.'),
+        });
+        settings.bind('tab-overview-shortcut', overview, 'text', Gio.SettingsBindFlags.DEFAULT);
+        group.add(overview);
+
         const themes = this._themeList(settings);
         group.add(this._themeRow(settings, 'theme', _('Theme'),
             _('Every theme Ghostty ships, searchable. The ones it signs itself come first, then a few widely used ones, and the rest stays alphabetical.'),
