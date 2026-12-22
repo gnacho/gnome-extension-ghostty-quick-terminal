@@ -16,6 +16,16 @@ export default defineConfig([
             'key-spacing': ['error', {mode: 'minimum', beforeColon: false, afterColon: true}],
             'prefer-arrow-callback': 'error',
             'prefer-const': ['error', {destructuring: 'all'}],
+            // A preferences window is only built when someone opens it, so
+            // a row referenced before its `const` runs is a crash nothing
+            // else catches until the harness opens the window ten minutes
+            // later. Functions and classes are left alone: hoisting them is
+            // deliberate and the existing code relies on it.
+            'no-use-before-define': ['error', {
+                functions: false,
+                classes: false,
+                variables: true,
+            }],
         },
     },
     {
