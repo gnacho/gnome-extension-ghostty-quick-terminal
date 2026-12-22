@@ -12,6 +12,7 @@ import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
 import {PanelIcon} from './lib/panelIcon.js';
 import {QuickTerminal} from './lib/terminal.js';
+import {activateWindowAction} from './lib/windowActions.js';
 
 // The shell disables extensions when the screen locks. The Ghostty process
 // and its pre-lock visibility are parked here across that so running jobs
@@ -160,7 +161,18 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     _syncPanelIcon() {
         const wanted = this._settings.get_boolean('panel-icon');
         if (wanted && !this._panelIcon) {
-            this._panelIcon = new PanelIcon(() => this._terminal.toggle());
+            this._panelIcon = new PanelIcon({
+                onToggle: () => this._terminal.toggle(),
+                hasWindow: () => this._terminal.hasWindow,
+                onPreferences: () => this.openPreferences(),
+                // A split on a terminal nobody can see is a split nobody
+                // asked for, so the drop-down comes down with it.
+                onAction: action => {
+                    if (!this._terminal.visible)
+                        this._terminal.show();
+                    activateWindowAction(this._terminal.window, action);
+                },
+            });
             Main.panel.addToStatusArea(this.uuid, this._panelIcon);
         } else if (!wanted && this._panelIcon) {
             this._panelIcon.destroy();

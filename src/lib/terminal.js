@@ -142,6 +142,10 @@ export class QuickTerminal {
     // Re-applies placement after the size setting changed.
     replace() {
         this._place();
+    get window() {
+        return this._window;
+    }
+
     }
 
     // Asks a running terminal to read its configuration again. Nothing to do

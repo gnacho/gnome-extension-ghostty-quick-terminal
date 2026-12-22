@@ -486,11 +486,33 @@ ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports
 sleep 3
 shown=$(terminal_shown)
 [[ "$shown" == "[true]" ]] || fail "clicking the panel icon did not show the terminal: $shown"
+
+# The secondary click is the other half, and the two are easy to get wrong
+# together: the shell opens a panel menu from a click gesture that claims the
+# press on any button, which once left the primary click opening the menu.
+# So both are measured, and the menu is read for the items it offers.
+ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_SECONDARY, imports.gi.Clutter.ButtonState.PRESSED); 'press icon'" >/dev/null
+sleep 0.2
+ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_SECONDARY, imports.gi.Clutter.ButtonState.RELEASED); "release icon"' >/dev/null
+sleep 1
+menu=$(ev "(() => { const b = Main.panel.statusArea['$uuid']; return JSON.stringify([b.menu.isOpen, b.menu._getMenuItems().map(i => i.label ? i.label.text : '-')]); })()")
+python3 - "$menu" <<'PY_MENU' || fail "the secondary click did not open the menu as expected: $menu"
+import json, sys
+is_open, labels = json.loads(sys.argv[1])
+assert is_open, 'the menu stayed closed'
+for label in ('New Tab', 'Split Right', 'Command Palette', 'Preferences'):
+    assert label in labels, (label, labels)
+print('headless: the menu carries the window actions')
+PY_MENU
+[[ "$(terminal_shown)" == "[true]" ]] \
+  || fail 'the secondary click hid the terminal instead of opening the menu'
+ev "Main.panel.statusArea['$uuid'].menu.close(); 'closed'" >/dev/null
+sleep 1
 ext_settings set panel-icon false
 sleep 1
 [[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
   || fail 'panel icon stayed in the top bar after the setting was turned off'
-step 'the panel icon appears, toggles the terminal and leaves cleanly'
+step 'the panel icon toggles on the primary click, opens its menu on the secondary and leaves cleanly'
 
 # Keyboard resize steps the size setting, and only while the terminal has
 # focus.
@@ -707,6 +729,74 @@ ext_settings reset alignment
 sleep 2
 full=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
 [[ "$full" == "[0,1280]" ]] || fail "the default span is not the full width any more: $full"
+# Ghostty's menu is reached through the actions GTK publishes for the window,
+# and the address comes off the window itself. If Mutter ever stops carrying
+# it on Wayland the menu goes dead without a word, so the address is checked
+# and then used.
+gtk_addr=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); return [w.get_gtk_unique_bus_name(), w.get_gtk_window_object_path()]; })())')
+read -r bus_name obj_path <<<"$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); print(a[0] or "", a[1] or "")' "$gtk_addr")"
+[[ -n "$bus_name" && -n "$obj_path" ]]   || fail "the window does not say where its actions are: $gtk_addr"
+actions=$(gdbus call --session --dest "$bus_name" --object-path "$obj_path"   --method org.gtk.Actions.List 2>&1)
+python3 - "$actions" <<'PY_ACTIONS' || fail "the window is missing menu actions: $actions"
+import ast, sys
+published = set(ast.literal_eval(sys.argv[1].strip())[0])
+wanted = {'new-tab', 'split-right', 'split-left', 'split-down', 'split-up',
+          'toggle-command-palette'}
+assert wanted <= published, sorted(wanted - published)
+print('headless: every menu action is published by the window')
+PY_ACTIONS
+step 'the window says where its actions are and has the ones the menu offers'
+
+# The resize shortcuts are bound by default, which only works because they
+# are registered while the terminal is on screen and handed back when it
+# hides. Measured through the size, which is the only thing the keystroke
+# can change.
+ext_call Hide >/dev/null
+sleep 2
+ext_settings set size 40
+press_ctrl Up
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut resized a hidden terminal: $(ext_settings get size)"
+ext_call Show >/dev/null
+sleep 3
+press_ctrl Up
+grown=$(ext_settings get size)
+[[ "$grown" == "45" ]] || fail "the shortcut did not grow a visible terminal: $grown"
+press_ctrl Down
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut did not shrink it back: $(ext_settings get size)"
+ext_call Hide >/dev/null
+sleep 2
+press_ctrl Up
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut was not handed back on hide: $(ext_settings get size)"
+ext_call Show >/dev/null
+sleep 3
+ext_settings reset size
+step 'the resize shortcuts come and go with the terminal'
+
+# The position override has to beat what Ghostty's own config said, which in
+# this sandbox is the default top.
+ext_settings set position left
+sleep 2
+placed=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$placed" == "[0,512]" ]] \
+  || fail "the position override did not drop it on the left: $placed"
+ext_settings reset position
+sleep 2
+back=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$back" == "[0,1280]" ]] \
+  || fail "resetting the position did not return to the Ghostty config: $back"
+step 'the position override beats the Ghostty config and gives it back'
+
+# The Spanish catalogue has to survive packing: it is compiled by the packer,
+# not kept in the tree, so a bundle without it is the failure to catch.
+mo=$sandbox/data/gnome-shell/extensions/$uuid/locale/es/LC_MESSAGES/ghostty-quick-terminal.mo
+[[ -s "$mo" ]] || fail "the Spanish catalogue is not in the installed bundle"
+msgunfmt "$mo" | grep -q '^msgid "Preferences"' \
+  || fail 'the installed catalogue does not carry the menu strings'
+step 'the Spanish catalogue is installed and compiled'
+
 step 'a partial span is aligned on its edge'
 
 # The preferences run in their own process, so a broken import or a widget
