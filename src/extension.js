@@ -34,6 +34,13 @@ const APPEARANCE_KEYS = [
 // read from Ghostty's own.
 const OVERRIDE_KEYS = ['position', 'autohide', 'animation'];
 
+// A slider dragged in the preferences writes its key on every step it
+// passes, and a write used to be a file rewritten and a SIGUSR2 for Ghostty
+// to re-read every config file it was given. Changes are gathered for long
+// enough to let a gesture finish, which is short enough that nobody waits
+// for it.
+const APPEARANCE_COALESCE_MS = 120;
+
 export default class GhosttyQuickTerminalExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -75,9 +82,15 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._alignmentChangedId = this._settings.connect('changed::alignment',
             () => this._terminal.replace());
         this._appearanceChangedIds = APPEARANCE_KEYS.map(key =>
-            this._settings.connect(`changed::${key}`, () => this._writeAppearance()));
+            this._settings.connect(`changed::${key}`, () => this._queueAppearance()));
         this._overrideChangedIds = OVERRIDE_KEYS.map(key =>
             this._settings.connect(`changed::${key}`, () => this._applyConfig()));
+        this._appearancePending = 0;
+        this._appearanceStamp = null;
+        this._chromeText = '';
+        this._reloadToken = null;
+        // The first write is not deferred: the file has to be there before
+        // anything launches a terminal that is told to read it.
         this._writeAppearance();
         this._panelIcon = null;
         this._panelIconChangedId = this._settings.connect('changed::panel-icon',
@@ -93,6 +106,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         const restoreVisible = locked && this._terminal.visible && !this._terminal.autohide;
         this._cancellable.cancel();
         this._cancellable = null;
+        this._reloadToken = null;
+        if (this._appearancePending)
+            GLib.Source.remove(this._appearancePending);
+        this._appearancePending = 0;
         this._watcher.destroy();
         this._watcher = null;
         this._dbus.destroy();
@@ -153,6 +170,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             windowControls: this._settings.get_boolean('tab-bar-window-controls'),
             mainMenu: this._settings.get_boolean('tab-bar-menu'),
         });
+        this._chromeText = text;
         const file = Gio.File.new_for_path(this._chromePath());
         if (text === '') {
             try {
@@ -168,6 +186,19 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         return file.get_path();
     }
 
+    // One write for however many keys changed, which with a slider is one
+    // per step it passed through.
+    _queueAppearance() {
+        if (this._appearancePending)
+            return;
+        this._appearancePending = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
+            APPEARANCE_COALESCE_MS, () => {
+                this._appearancePending = 0;
+                this._writeAppearance();
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
     _writeAppearance() {
         const path = this._appearancePath();
         const file = Gio.File.new_for_path(path);
@@ -180,6 +211,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         // The buttons only exist while the bar stands in for the title bar,
         // so with that off there is nothing for the CSS to reach.
         const tabBarButtons = this._settings.get_boolean('tab-bar-buttons');
+        this._chromeText = '';
         const cssPath = tabBarButtons ? this._writeChrome() : '';
         const text = appearanceConfig({
             cssPath,
@@ -201,6 +233,14 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         });
         file.replace_contents(new TextEncoder().encode(text), null, false,
             Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+        // The file is written whatever happens, so a runtime directory that
+        // was swept gets it back. The signal is not: SIGUSR2 has Ghostty
+        // re-read every config file it was given, which is work for nothing
+        // when the terminal would end up looking exactly as it does.
+        const stamp = `${this._chromeText}\u0000${text}`;
+        if (stamp === this._appearanceStamp)
+            return;
+        this._appearanceStamp = stamp;
         this._terminal?.reloadConfig();
     }
 
@@ -260,10 +300,19 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         }));
     }
 
+    // Reads can overlap, since the file watcher and the D-Bus method both
+    // ask for one and neither waits for the other. Two processes started in
+    // order are not two processes that finish in order, so the newest read
+    // is the one that gets to speak and an older one that comes back late is
+    // dropped rather than allowed to reinstate the config it found.
     async _reloadConfig() {
+        const token = {};
+        this._reloadToken = token;
         const command = this._settings.get_string('ghostty-command');
         try {
             const config = await loadQuickTerminalConfig(command, this._cancellable);
+            if (this._reloadToken !== token)
+                return;
             this._ghosttyConfig = config;
             this._applyConfig();
         } catch (e) {
