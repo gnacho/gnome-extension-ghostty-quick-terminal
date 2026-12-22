@@ -220,15 +220,36 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         settings.bind('tab-bar-buttons', buttons, 'active', Gio.SettingsBindFlags.DEFAULT);
         // Hidden is the one choice both rows have nothing to say about: a
         // bar that is not drawn has neither a single tab nor buttons.
+        const controls = new Adw.SwitchRow({
+            title: _('Window controls in the tab bar'),
+            subtitle: _('Minimise and close, which come with the bar standing in for the title bar'),
+            tooltip_text: _('Off hides them: a drop-down cannot be minimised in any useful way and the key that opened it closes it again, so they take room in a bar whose point is the tabs.'),
+        });
+        settings.bind('tab-bar-window-controls', controls, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+        const menu = new Adw.SwitchRow({
+            title: _('Main menu button in the tab bar'),
+            subtitle: _('Off leaves the new tab button and the open tabs button on their own'),
+            tooltip_text: _('Everything in that menu is also in the one a right click on the terminal itself opens, splits and the Ghostty config included, and the new tab button keeps its own dropdown for the splits either way.'),
+        });
+        settings.bind('tab-bar-menu', menu, 'active', Gio.SettingsBindFlags.DEFAULT);
         const syncBar = () => {
             const shown = settings.get_string('tab-bar') !== 'hidden';
             always.sensitive = shown;
             buttons.sensitive = shown;
+            // Neither button exists at all unless the bar is drawn as the
+            // title bar, so neither row has anything to say until then.
+            const chrome = shown && settings.get_boolean('tab-bar-buttons');
+            controls.sensitive = chrome;
+            menu.sensitive = chrome;
         };
         syncBar();
         settings.connect('changed::tab-bar', syncBar);
+        settings.connect('changed::tab-bar-buttons', syncBar);
         group.add(always);
         group.add(buttons);
+        group.add(controls);
+        group.add(menu);
 
         const override = new Adw.SwitchRow({
             title: _('Override the background opacity'),

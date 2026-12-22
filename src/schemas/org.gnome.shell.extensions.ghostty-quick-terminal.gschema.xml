@@ -167,6 +167,16 @@
       <summary>Cursor blink</summary>
       <description>Whether the cursor blinks. The default leaves it to the Ghostty config and to whatever is running in the terminal.</description>
     </key>
+    <key name="tab-bar-window-controls" type="b">
+      <default>false</default>
+      <summary>Window controls in the tab bar</summary>
+      <description>Keeps the minimise and close buttons that GTK puts in the tab bar once it stands in for the title bar. Off hides them, which is the default: a drop-down cannot be minimised in any useful way and the key that opened it closes it again, so the buttons take room in a bar whose point is the tabs. Ghostty has no setting for this, so hiding them is done with a CSS file written next to the appearance one.</description>
+    </key>
+    <key name="tab-bar-menu" type="b">
+      <default>false</default>
+      <summary>Main menu button in the tab bar</summary>
+      <description>Keeps Ghostty's main menu button in the tab bar. Off hides it, which is the default: everything in it is also in the menu a right click on the terminal itself opens, including all four splits and the Ghostty config, and the new tab button keeps its own dropdown for the splits either way.</description>
+    </key>
     <key name="tab-overview-shortcut" type="s">
       <default>'ctrl+shift+d'</default>
       <summary>Tab overview keybind</summary>

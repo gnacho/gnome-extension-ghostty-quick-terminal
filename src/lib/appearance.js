@@ -34,6 +34,59 @@ function clampOpacity(value) {
 // configured.
 // A theme for each system preference rather than one for both, which is
 // Ghostty's own `light:a,dark:b` syntax. One name on its own stays one name.
+// The buttons that come along when the tab bar stands in for the title bar
+// and which a drop-down has no use for. Ghostty has no setting for either:
+// its `GtkWindowControls` carry no `decoration-layout` of their own, so they
+// follow the GNOME one, and the main menu button is a plain widget in the
+// bar. `gtk-custom-css` is the only way to reach them.
+// The selectors are narrow on purpose. The main menu button is a direct
+// child of a box, while the dropdown that opens the splits is a child of
+// `splitbutton`, so `box > menubutton` takes the first and leaves the
+// second. Nothing here hides a node outright, because GTK CSS has no
+// `display`: opacity with every size collapsed is as far as it goes.
+const WINDOW_CONTROLS_CSS = `tabbar windowcontrols {
+  opacity: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+tabbar windowcontrols button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  -gtk-icon-size: 0;
+}`;
+
+const MAIN_MENU_CSS = `tabbar box > menubutton {
+  opacity: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+tabbar box > menubutton > button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  -gtk-icon-size: 0;
+}`;
+
+// Empty means there is nothing to hide and so no file to write, which is
+// what keeps `gtk-custom-css` out of the appearance file by default.
+export function chromeCss({windowControls = true, mainMenu = true} = {}) {
+    const blocks = [];
+    if (!windowControls)
+        blocks.push(WINDOW_CONTROLS_CSS);
+    if (!mainMenu)
+        blocks.push(MAIN_MENU_CSS);
+    if (blocks.length === 0)
+        return '';
+    return `/* Written by the Ghostty quick terminal extension. */\n${blocks.join('\n')}\n`;
+}
+
 function themeLine(theme, themeDark) {
     const light = theme.trim();
     const dark = themeDark.trim();
@@ -73,7 +126,7 @@ export function appearanceConfig({
     tabBar = 'config', tabBarAlways = false, opacity = null, theme = '',
     themeDark = '', fontSize = 0, padding = -1, cursorStyle = 'config',
     cursorBlink = 'config', confirmClose = 'config', windowTheme = 'config',
-    tabOverview = '', tabBarButtons = false,
+    tabOverview = '', tabBarButtons = false, cssPath = '',
 } = {}) {
     const lines = [
         '# Written by the Ghostty quick terminal extension on every change.',
@@ -102,6 +155,10 @@ export function appearanceConfig({
     // title bar: it is the only place those buttons can exist here.
     if (tabBarButtons && tabBar !== 'hidden')
         lines.push('gtk-titlebar-style = tabs');
+    // A leading `?` so a reload after the runtime directory has been swept
+    // is a line Ghostty skips rather than an error it reports.
+    if (cssPath !== '')
+        lines.push(`gtk-custom-css = ?${cssPath}`);
     if (opacity !== null)
         lines.push(`background-opacity = ${clampOpacity(opacity)}`);
     const themed = themeLine(theme, themeDark);

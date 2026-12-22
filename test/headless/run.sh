@@ -570,7 +570,7 @@ step 'the resize shortcuts step the size only while focused'
 # while the command line stays as it was started with.
 appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
 [[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
-# Three lines out of the box, and all three for the same reason: a window
+# Four lines out of the box, and all four for the same reason: a window
 # with no title bar has nowhere for GTK to put the new tab button, the open
 # tabs button or the menu with the splits, and Ghostty binds no key to the
 # overview either. They add ways in where there were none rather than
@@ -578,6 +578,7 @@ appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/a
 # every other appearance key still defaults to silence.
 default_lines=$(grep -vE '^(#|$)' "$appearance_conf" | sort || true)
 wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' \
+  "gtk-custom-css = ?${appearance_conf%.conf}.css" \
   'keybind = ctrl+shift+d=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
 [[ "$default_lines" == "$wanted" ]] \
   || fail "the default appearance file says something else: $default_lines"
@@ -650,6 +651,32 @@ sleep 2
 ext_settings reset tab-bar
 sleep 2
 step 'the tab bar buttons come and go, and a hidden bar has none'
+
+# What the bar brings along and a drop-down has no use for: the window
+# controls and the main menu button, hidden through a CSS file of their own
+# since Ghostty has no setting for either. Both default to hidden, so the
+# file is there to begin with and asking for the buttons back removes it.
+chrome_css="${appearance_conf%.conf}.css"
+[[ -f "$chrome_css" ]] || fail "no CSS file at $chrome_css"
+grep -q "^gtk-custom-css = ?$chrome_css\$" "$appearance_conf" \
+  || fail "the appearance file does not point at the CSS: $(cat "$appearance_conf")"
+css_body=$(cat "$chrome_css")
+[[ "$css_body" == *windowcontrols* ]] || fail 'the CSS leaves the window controls'
+[[ "$css_body" == *'box > menubutton'* ]] || fail 'the CSS leaves the main menu'
+# The dropdown that opens the splits is a menu button too, inside
+# `splitbutton`, and a selector reaching it would take the splits away.
+[[ "$css_body" != *splitbutton* ]] || fail 'the CSS claims the splits dropdown'
+ext_settings set tab-bar-window-controls true
+ext_settings set tab-bar-menu true
+sleep 2
+[[ ! -f "$chrome_css" ]] || fail "the CSS file stayed: $(cat "$chrome_css")"
+! grep -q '^gtk-custom-css' "$appearance_conf" \
+  || fail "the appearance file still points at CSS: $(grep '^gtk-custom-css' "$appearance_conf")"
+ext_settings reset tab-bar-window-controls
+ext_settings reset tab-bar-menu
+sleep 2
+[[ -f "$chrome_css" ]] || fail 'the CSS file did not come back'
+step 'the window controls and the main menu are hidden by a CSS file'
 
 # A value that is not a plain combination writes no keybind at all: Ghostty
 # would take the bad line as a warning in a log nobody reads.

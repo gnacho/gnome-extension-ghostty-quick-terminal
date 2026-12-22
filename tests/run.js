@@ -11,7 +11,7 @@ import {
     stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
-import {appearanceConfig} from '../src/lib/appearance.js';
+import {appearanceConfig, chromeCss} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
 import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
@@ -299,6 +299,34 @@ eq(lines({tabBar: 'config', tabBarAlways: true}).includes('window-show-tab-bar =
     true, 'a single tab keeps the bar even with the location left to Ghostty');
 eq(lines({tabBar: 'hidden', tabBarAlways: true}).includes('window-show-tab-bar = never'),
     true, 'hidden beats always');
+
+// The CSS that hides what the tab bar brings along and a drop-down has no
+// use for. Nothing to hide writes no file and so no line.
+eq(chromeCss(), '', 'keeping both buttons writes no CSS at all');
+eq(chromeCss({windowControls: true, mainMenu: true}), '',
+    'asking for both of them explicitly writes no CSS either');
+eq(chromeCss({windowControls: false}).includes('windowcontrols'), true,
+    'hiding the window controls reaches windowcontrols');
+eq(chromeCss({windowControls: false}).includes('menubutton'), false,
+    'hiding the window controls leaves the menu button alone');
+eq(chromeCss({mainMenu: false}).includes('box > menubutton'), true,
+    'hiding the main menu reaches a menu button that is a child of a box');
+// The dropdown that opens the splits is a menubutton too, and it lives
+// inside `splitbutton` rather than directly inside a box. A selector that
+// reached it would take the splits away with the menu.
+eq(chromeCss({mainMenu: false}).includes('splitbutton'), false,
+    'the splits dropdown is not named, so nothing claims it');
+eq(chromeCss({mainMenu: false}).includes('windowcontrols'), false,
+    'hiding the main menu leaves the window controls alone');
+eq(chromeCss({windowControls: false, mainMenu: false}).split('tabbar').length - 1, 4,
+    'hiding both writes both sets of rules');
+
+// The path reaches the appearance file only when there is a file to point
+// at, and with a `?` so a swept runtime directory is skipped, not an error.
+eq(lines({cssPath: '/run/x.css'}).includes('gtk-custom-css = ?/run/x.css'), true,
+    'a CSS file is pointed at from the appearance config');
+eq(lines({cssPath: ''}).some(l => l.startsWith('gtk-custom-css')), false,
+    'no CSS file means no line');
 
 // The tab overview keybind, which only exists because Ghostty binds no key
 // to it and the window has no title bar to click.

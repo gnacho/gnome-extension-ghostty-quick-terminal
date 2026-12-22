@@ -6,7 +6,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {appearanceConfig} from './lib/appearance.js';
+import {appearanceConfig, chromeCss} from './lib/appearance.js';
 import {DBusApi} from './lib/dbus.js';
 import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
@@ -26,7 +26,7 @@ const APPEARANCE_KEYS = [
     'tab-bar', 'tab-bar-always', 'override-opacity', 'opacity', 'theme',
     'theme-dark', 'window-theme', 'font-size', 'padding', 'cursor-style',
     'cursor-blink', 'confirm-close', 'tab-overview-shortcut',
-    'tab-bar-buttons',
+    'tab-bar-buttons', 'tab-bar-window-controls', 'tab-bar-menu',
 ];
 
 // Settings that describe the window the shell draws rather than the terminal
@@ -140,10 +140,49 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         ]);
     }
 
+    _chromePath() {
+        return this._appearancePath().replace(/\.conf$/, '.css');
+    }
+
+    // The CSS is a file of its own because `gtk-custom-css` takes a path,
+    // not a block. Nothing to hide means no file at all and no line in the
+    // appearance config, so a Ghostty that was never asked to load CSS
+    // never loads any.
+    _writeChrome() {
+        const text = chromeCss({
+            windowControls: this._settings.get_boolean('tab-bar-window-controls'),
+            mainMenu: this._settings.get_boolean('tab-bar-menu'),
+        });
+        const file = Gio.File.new_for_path(this._chromePath());
+        if (text === '') {
+            try {
+                file.delete(null);
+            } catch (e) {
+                if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+                    throw e;
+            }
+            return '';
+        }
+        file.replace_contents(new TextEncoder().encode(text), null, false,
+            Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+        return file.get_path();
+    }
+
     _writeAppearance() {
         const path = this._appearancePath();
         const file = Gio.File.new_for_path(path);
+        try {
+            file.get_parent().make_directory_with_parents(null);
+        } catch (e) {
+            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
+                throw e;
+        }
+        // The buttons only exist while the bar stands in for the title bar,
+        // so with that off there is nothing for the CSS to reach.
+        const tabBarButtons = this._settings.get_boolean('tab-bar-buttons');
+        const cssPath = tabBarButtons ? this._writeChrome() : '';
         const text = appearanceConfig({
+            cssPath,
             tabBar: this._settings.get_string('tab-bar'),
             tabBarAlways: this._settings.get_boolean('tab-bar-always'),
             opacity: this._settings.get_boolean('override-opacity')
@@ -152,7 +191,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             theme: this._settings.get_string('theme'),
             themeDark: this._settings.get_string('theme-dark'),
             tabOverview: this._settings.get_string('tab-overview-shortcut'),
-            tabBarButtons: this._settings.get_boolean('tab-bar-buttons'),
+            tabBarButtons,
             windowTheme: this._settings.get_string('window-theme'),
             fontSize: this._settings.get_int('font-size'),
             padding: this._settings.get_int('padding'),
@@ -160,12 +199,6 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             cursorBlink: this._settings.get_string('cursor-blink'),
             confirmClose: this._settings.get_string('confirm-close'),
         });
-        try {
-            file.get_parent().make_directory_with_parents(null);
-        } catch (e) {
-            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
-                throw e;
-        }
         file.replace_contents(new TextEncoder().encode(text), null, false,
             Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         this._terminal?.reloadConfig();
