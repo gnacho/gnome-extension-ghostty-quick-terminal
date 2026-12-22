@@ -131,6 +131,38 @@ elsewhere.
   false` because a drop-down has no title bar. So the box was never shown.
   `gtk-titlebar-style = tabs` draws the tab bar as the title bar and brings
   all three along, which is now a preference, on by default.
+- Then the other half of the same report: the bar arrived carrying minimise,
+  close and a main menu button, and none of the three belong on a drop-down.
+  There is no Ghostty setting for either. Its `GtkWindowControls` carry no
+  `decoration-layout` of their own, so they follow the GNOME one, and the
+  main menu button is a plain widget in the bar. `gtk-custom-css` is the only
+  way to reach them, so the extension writes a CSS file next to the
+  appearance one and points at it with a leading `?`. Both are hidden by
+  default, as preferences.
+- The selectors had to be narrow. The dropdown that opens the splits is a
+  menu button too, so `tabbar menubutton` would have taken the splits away
+  along with the menu. The main menu button is a direct child of a box and
+  the dropdown is a child of `splitbutton`, hence `tabbar box > menubutton`,
+  with a test asserting the CSS never names `splitbutton` at all. Nothing
+  here is hidden outright either: GTK CSS has no `display`, so it is opacity
+  with every size collapsed.
+- The preferences window stopped opening while that was going in, and the
+  harness was what noticed, ten minutes after the fact: two rows were
+  declared after the function that syncs them, so `syncBar()` ran into a
+  lexical declaration that had not initialised yet. ESLint now carries
+  `no-use-before-define` for variables, with functions and classes left
+  alone since hoisting them is deliberate here. The rule was checked by
+  putting the broken order back: it flags the same two lines the crash came
+  from, and passes on the fixed order. A window nobody opens until they open
+  it needs a static check, because every other gate here says nothing about
+  it.
+- A correction to what was written here before: Ghostty's `tab_context_menu`
+  holds a single item, Change Tab Title. The earlier reading that credited it
+  with the splits and a new tab came from an `awk` range that ran past the
+  end of the menu into `main_menu`. A right click on a tab renames it and
+  nothing more, a right click on the terminal itself is the one with the
+  splits, and no extension can add items to either: they are drawn by
+  Ghostty's process.
 - The bar with a single tab is on by default too, and the setting no longer
   depends on where the bar sits. It used to be silenced whenever the
   location was left to the Ghostty config, which is how a window could end

@@ -30,6 +30,8 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `theme` | `s` | `''` | Ghostty theme for the quick terminal, a name from `ghostty +list-themes`; empty keeps the configured one |
 | `theme-dark` | `s` | `''` | Ghostty theme while the system asks for dark; set with `theme` it becomes `light:a,dark:b` |
 | `tab-bar-buttons` | `b` | `true` | Draws the tab bar as the title bar, the only arrangement in which GTK shows the new tab button, the open tabs button and the menu holding the splits |
+| `tab-bar-window-controls` | `b` | `false` | Keeps the minimise and close buttons the tab bar brings along. Off hides them through a CSS file, since Ghostty has no setting for them |
+| `tab-bar-menu` | `b` | `false` | Keeps Ghostty's main menu button in the tab bar. Off hides it the same way |
 | `tab-overview-shortcut` | `s` | `'ctrl+shift+d'` | Ghostty keybind that opens the native tab overview, written only to the file the quick terminal reads; empty writes nothing |
 | `window-theme` | `s` | `'config'` | Window theme: `config`, `auto`, `system`, `light`, `dark` or `ghostty` |
 | `font-size` | `i` | `0` | Font size in points, up to 72; `0` takes it from the Ghostty config |

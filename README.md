@@ -43,6 +43,11 @@ with the four splits. GTK keeps those in the title bar, which a drop-down
 has not, so the tab bar is drawn as the title bar to hold them. Turning that
 off in the preferences leaves no button for any of them.
 
+The bar brings minimise, close and a main menu button along with it, and all
+three are hidden by default: a drop-down cannot be minimised in any useful
+way, and the main menu holds nothing that a right click on the terminal does
+not. Preferences bring them back.
+
 `Ctrl+Shift+D` opens Ghostty's tab overview. Ghostty leaves the overview
 unbound and draws its button in a title bar this window has not, so the
 extension adds the keybind to the config only the quick terminal reads. The
