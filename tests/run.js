@@ -194,6 +194,22 @@ eq(lines({themeDark: 'Rose Pine'}), ['theme = Rose Pine'],
     'a dark theme on its own is just a theme');
 eq(lines({theme: 'nord', themeDark: '  '}), ['theme = nord'],
     'a blank dark theme is no dark theme');
+// A theme name is the only free text that reaches the file, and the file is
+// read a line at a time: a name with a newline in it would write a directive
+// of its own, `command` included, which is a program Ghostty runs. The
+// settings are strings dconf hands out to anything in the session, so the
+// name is checked rather than trusted and a name that is not one line is no
+// name at all.
+eq(lines({theme: 'nord\ncommand = /bin/sh -c id'}), [],
+    'a theme name carrying a line of its own is dropped whole');
+eq(lines({theme: 'nord', themeDark: 'x\ncommand = evil'}), ['theme = nord'],
+    'a dark theme name carrying a line of its own leaves the light one alone');
+eq(lines({theme: 'nord\rcommand = evil'}), [],
+    'a carriage return is no more a theme name than a newline');
+eq(lines({theme: 'no\u0000rd'}), [], 'a theme name with a null byte is dropped');
+eq(lines({cssPath: '/run/x.css\ncommand = evil'})
+    .some(l => l.startsWith('gtk-custom-css') || l.startsWith('command')), false,
+'a CSS path that is not one line is left out');
 eq(lines({windowTheme: 'system'}), ['window-theme = system'], 'the window theme is written');
 eq(lines({windowTheme: 'nonsense'}), [], 'a window theme Ghostty has not is left out');
 eq(lines({fontSize: 13}), ['font-size = 13'], 'the font size is written');

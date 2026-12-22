@@ -89,9 +89,29 @@ export function chromeCss({windowControls = true, mainMenu = true} = {}) {
     return `/* Written by the Ghostty quick terminal extension. */\n${blocks.join('\n')}\n`;
 }
 
+// Ghostty reads its config one line at a time, so a value carrying a
+// newline is not a value: everything past it is read as a directive of its
+// own, and one of the directives it takes is `command`, the program the
+// terminal runs. The settings are strings any process in the session can
+// write through dconf, so the ones that are free text are checked here
+// rather than trusted. A value that cannot be written as one line is
+// dropped whole: a theme nobody asked for is a surprise, a line nobody
+// wrote is something worse.
+// Read character by character rather than by regular expression, which for
+// control characters is a thing linters ask about and readers misread.
+function oneLine(value) {
+    const text = String(value).trim();
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code < 0x20 || code === 0x7f)
+            return '';
+    }
+    return text;
+}
+
 function themeLine(theme, themeDark) {
-    const light = theme.trim();
-    const dark = themeDark.trim();
+    const light = oneLine(theme);
+    const dark = oneLine(themeDark);
     if (light !== '' && dark !== '')
         return `theme = light:${light},dark:${dark}`;
     const name = light !== '' ? light : dark;
@@ -158,9 +178,12 @@ export function appearanceConfig({
     if (tabBarButtons && tabBar !== 'hidden')
         lines.push('gtk-titlebar-style = tabs');
     // A leading `?` so a reload after the runtime directory has been swept
-    // is a line Ghostty skips rather than an error it reports.
-    if (cssPath !== '')
-        lines.push(`gtk-custom-css = ?${cssPath}`);
+    // is a line Ghostty skips rather than an error it reports. The path is
+    // built from `WAYLAND_DISPLAY`, which is an environment variable and so
+    // not ours to vouch for either.
+    const css = oneLine(cssPath);
+    if (css !== '')
+        lines.push(`gtk-custom-css = ?${css}`);
     if (opacity !== null)
         lines.push(`background-opacity = ${clampOpacity(opacity)}`);
     const themed = themeLine(theme, themeDark);
