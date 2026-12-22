@@ -43,9 +43,17 @@ or from the Extensions app.
 | Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
+| Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
+| Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config |
+| Theme | from the Ghostty config | A Ghostty theme for the quick terminal only |
 | Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
 | Ghostty command | `ghostty` | The binary to launch |
 | Extra arguments | none | Appended to the Ghostty command line |
+
+Tab bar, opacity and theme reach Ghostty as command line flags, so a change
+applies the next time the extension starts a terminal. A running shell
+session is left alone. See the
+[decision record](../adr/0008-appearance-overrides-on-the-command-line.md).
 
 ## From the command line
 

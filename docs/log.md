@@ -85,3 +85,5 @@ elsewhere.
   a bound combination stops reaching applications.
 - Documented the optional panel icon on the configuration guide, the settings
   reference and the components table.
+- Added decision record 0008 on appearance overrides reaching Ghostty on the
+  command line, and documented the tab bar, opacity and theme settings.

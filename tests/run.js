@@ -10,6 +10,7 @@ import {
     stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
+import {appearanceArgs} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {resolveMonitor} from '../src/lib/monitors.js';
 
@@ -95,6 +96,21 @@ eq(resolveMonitor('focused', {...screens, focused: -1}), 0, 'no focused window f
 eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index falls back to the config');
 eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');
 eq(resolveMonitor('DP-1', {screen: 'primary', primary: 0, pointer: 0, focused: 0, connectors: []}), 0, 'no monitors at all');
+
+eq(appearanceArgs(), [], 'no appearance flags by default');
+eq(appearanceArgs({tabBar: 'bottom'}),
+    ['--gtk-tabs-location=bottom', '--window-show-tab-bar=always'], 'tab bar at the bottom');
+eq(appearanceArgs({tabBar: 'hidden'}), [], 'hidden tab bar adds nothing');
+eq(appearanceArgs({opacity: 0.9}), ['--background-opacity=0.9'], 'opacity flag');
+eq(appearanceArgs({opacity: 0}), ['--background-opacity=0.1'], 'opacity clamps to visible');
+eq(appearanceArgs({opacity: 4}), ['--background-opacity=1'], 'opacity clamps to opaque');
+eq(appearanceArgs({opacity: 0.8333}), ['--background-opacity=0.83'], 'opacity rounds to two digits');
+eq(appearanceArgs({opacity: 'x'}), ['--background-opacity=1'], 'garbage opacity falls back to opaque');
+eq(appearanceArgs({theme: 'Catppuccin Mocha'}), ['--theme=Catppuccin Mocha'], 'theme flag');
+eq(appearanceArgs({theme: '   '}), [], 'blank theme is left out');
+eq(appearanceArgs({tabBar: 'bottom', opacity: 0.95, theme: 'nord'}),
+    ['--gtk-tabs-location=bottom', '--window-show-tab-bar=always', '--background-opacity=0.95', '--theme=nord'],
+    'every appearance flag at once');
 
 const sample = `
 # comment

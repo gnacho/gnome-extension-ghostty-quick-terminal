@@ -26,7 +26,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             launch: () => new GhosttyClient(launchArgs(
                 this._settings.get_string('ghostty-command'),
                 this.dir.get_child(OVERRIDES_FILE).get_path(),
-                this._settings.get_strv('extra-args'))),
+                this._settings.get_strv('extra-args'),
+                this._appearance())),
         });
         if (parked?.client.alive)
             this._terminal.adopt(parked.client, {visible: parked.visible});
@@ -80,6 +81,18 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         else
             client?.terminate();
         this._settings = null;
+    }
+
+    // Read at launch, since Ghostty takes these on its command line. A
+    // change applies to the next terminal the extension starts.
+    _appearance() {
+        return {
+            tabBar: this._settings.get_string('tab-bar'),
+            opacity: this._settings.get_boolean('override-opacity')
+                ? this._settings.get_double('opacity')
+                : null,
+            theme: this._settings.get_string('theme'),
+        };
     }
 
     _syncPanelIcon() {

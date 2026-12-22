@@ -14,6 +14,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         const page = new Adw.PreferencesPage();
         page.add(this._shortcutGroup(window, settings));
         page.add(this._terminalGroup(settings));
+        page.add(this._appearanceGroup(settings));
         page.add(this._ghosttyGroup(window));
         window.add(page);
     }
@@ -77,6 +78,48 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             }
         });
         group.add(args);
+        return group;
+    }
+
+    // These reach Ghostty on its command line, so they take effect the next
+    // time the extension starts a terminal, not on the running one.
+    _appearanceGroup(settings) {
+        const group = new Adw.PreferencesGroup({
+            title: 'Appearance',
+            description: 'Applies to the quick terminal only, and from the ' +
+                'next time it starts. Your Ghostty config keeps everything ' +
+                'left untouched here.',
+        });
+
+        const values = ['hidden', 'bottom'];
+        const tabBar = new Adw.ComboRow({
+            title: 'Tab bar',
+            subtitle: 'Ghostty draws top tabs in the title bar, which a drop-down has not',
+            model: Gtk.StringList.new(['Hidden', 'At the bottom']),
+            selected: Math.max(0, values.indexOf(settings.get_string('tab-bar'))),
+        });
+        tabBar.connect('notify::selected',
+            () => settings.set_string('tab-bar', values[tabBar.selected]));
+        group.add(tabBar);
+
+        const opacity = new Adw.SpinRow({
+            title: 'Background opacity',
+            adjustment: new Gtk.Adjustment({lower: 0.1, upper: 1, step_increment: 0.05}),
+            digits: 2,
+        });
+        const override = new Adw.SwitchRow({
+            title: 'Override the background opacity',
+            subtitle: 'Off keeps background-opacity from the Ghostty config',
+        });
+        settings.bind('override-opacity', override, 'active', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('opacity', opacity, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
+        group.add(override);
+        group.add(opacity);
+
+        const theme = new Adw.EntryRow({title: 'Theme'});
+        settings.bind('theme', theme, 'text', Gio.SettingsBindFlags.DEFAULT);
+        group.add(theme);
         return group;
     }
 

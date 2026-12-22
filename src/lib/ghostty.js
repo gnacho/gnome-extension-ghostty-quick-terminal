@@ -4,6 +4,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {appearanceArgs} from './appearance.js';
 import {parseShowConfig, quickTerminalSettings} from './ghosttyConfig.js';
 
 // Application id of the quick terminal. Distinct from Ghostty's default so
@@ -16,11 +17,12 @@ const DEBOUNCE_MS = 500;
 // keys a drop-down must not lose live in a file passed as one.
 export const OVERRIDES_FILE = 'quick-terminal.conf';
 
-export function launchArgs(command, overridesPath, extraArgs = []) {
+export function launchArgs(command, overridesPath, extraArgs = [], appearance = {}) {
     return [
         command,
         `--class=${APP_ID}`,
         '--gtk-single-instance=false',
+        ...appearanceArgs(appearance),
         `--config-file=${overridesPath}`,
         ...extraArgs,
     ];

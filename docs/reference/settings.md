@@ -16,6 +16,10 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `size-dec` | `as` | `[]` | Keybinding that shrinks the focused terminal by 5 percent |
 | `monitor` | `s` | `'config'` | Monitor to drop on: `config`, `focused`, `primary`, `pointer`, or a connector name such as `DP-1` |
 | `size` | `i` | `40` | Percentage of the work area along the drop axis, 10 to 100 |
+| `tab-bar` | `s` | `'hidden'` | Tab bar placement: `hidden` or `bottom` |
+| `override-opacity` | `b` | `false` | Use `opacity` instead of the Ghostty config |
+| `opacity` | `d` | `0.95` | Background opacity, 0.1 to 1.0, when the override is on |
+| `theme` | `s` | `''` | Ghostty theme for the quick terminal; empty keeps the configured one |
 | `panel-icon` | `b` | `false` | Shows a top bar button that toggles the terminal |
 | `ghostty-command` | `s` | `'ghostty'` | Program launched for the terminal; it must run Ghostty directly or `exec` it |
 | `extra-args` | `as` | `[]` | Extra command line arguments for Ghostty |
