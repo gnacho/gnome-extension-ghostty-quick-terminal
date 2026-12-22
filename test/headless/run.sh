@@ -621,6 +621,26 @@ done
 ext_settings reset monitor
 step 'the monitor setting resolves and falls back'
 
+# Maximized fills the work area and leaves the size and span alone, which is
+# what puts the terminal back when it is turned off.
+ext_settings set size 35
+ext_settings set span 60
+sleep 2
+before=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; })())')
+ext_settings set maximize true
+sleep 2
+maxed=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); const a = Main.layoutManager.getWorkAreaForMonitor(w.get_monitor()); return [r.x===a.x && r.y===a.y && r.width===a.width && r.height===a.height, a.width, a.height]; })())')
+[[ "$maxed" == "[true"* ]] || fail "maximize did not fill the work area: $maxed"
+[[ "$(ext_settings get size)" == "35" && "$(ext_settings get span)" == "60" ]] \
+  || fail "maximize overwrote the size or the span: $(ext_settings get size) $(ext_settings get span)"
+ext_settings set maximize false
+sleep 2
+after=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; })())')
+[[ "$after" == "$before" ]] || fail "the terminal did not go back: $before then $after"
+ext_settings reset size
+ext_settings reset span
+step 'maximize fills the work area and goes back'
+
 # A partial span covers part of the edge, where the alignment decides which
 # part. The monitor is 1280 wide, so half of it is 640.
 ext_settings set span 50
