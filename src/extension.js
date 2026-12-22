@@ -10,6 +10,7 @@ import {appearanceConfig} from './lib/appearance.js';
 import {DBusApi} from './lib/dbus.js';
 import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
+import {DEFAULT_CONFIG, applyOverrides} from './lib/ghosttyConfig.js';
 import {PanelIcon} from './lib/panelIcon.js';
 import {QuickTerminal} from './lib/terminal.js';
 import {activateWindowAction} from './lib/windowActions.js';
@@ -36,6 +37,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._cancellable = new Gio.Cancellable();
+        // Set before the terminal exists: adopting a parked one makes it
+        // visible straight away, and the callback fires from in there.
+        this._visibleShortcuts = false;
         this._terminal = new QuickTerminal({
             settings: this._settings,
             launch: () => new GhosttyClient(launchArgs(
@@ -71,6 +75,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.replace());
         this._appearanceChangedIds = APPEARANCE_KEYS.map(key =>
             this._settings.connect(`changed::${key}`, () => this._writeAppearance()));
+        this._overrideChangedIds = OVERRIDE_KEYS.map(key =>
+            this._settings.connect(`changed::${key}`, () => this._applyConfig()));
         this._writeAppearance();
         this._panelIcon = null;
         this._panelIconChangedId = this._settings.connect('changed::panel-icon',
@@ -99,9 +105,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._settings.disconnect(this._alignmentChangedId);
         this._settings.disconnect(this._monitorChangedId);
         this._settings.disconnect(this._panelIconChangedId);
-        for (const id of this._appearanceChangedIds)
+        for (const id of [...this._appearanceChangedIds, ...this._overrideChangedIds])
             this._settings.disconnect(id);
         this._appearanceChangedIds = null;
+        this._overrideChangedIds = null;
         this._panelIcon?.destroy();
         this._panelIcon = null;
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
@@ -141,7 +148,13 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 ? this._settings.get_double('opacity')
                 : null,
             theme: this._settings.get_string('theme'),
-            tabBarAlways: this._settings.get_boolean('tab-bar-always'),
+            themeDark: this._settings.get_string('theme-dark'),
+            windowTheme: this._settings.get_string('window-theme'),
+            fontSize: this._settings.get_int('font-size'),
+            padding: this._settings.get_int('padding'),
+            cursorStyle: this._settings.get_string('cursor-style'),
+            cursorBlink: this._settings.get_string('cursor-blink'),
+            confirmClose: this._settings.get_string('confirm-close'),
         });
         try {
             file.get_parent().make_directory_with_parents(null);
@@ -200,10 +213,22 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     }
 
     async _reloadConfig() {
+    // The config Ghostty reported is kept as it came, so a preference turned
+    // back to "from the Ghostty config" goes back to what Ghostty said
+    // without having to ask it again.
+    _applyConfig() {
+        this._terminal?.setConfig(applyOverrides(this._ghosttyConfig ?? DEFAULT_CONFIG, {
+            position: this._settings.get_string('position'),
+            autohide: this._settings.get_string('autohide'),
+            animationMs: this._settings.get_int('animation'),
+        }));
+    }
+
         const command = this._settings.get_string('ghostty-command');
         try {
             const config = await loadQuickTerminalConfig(command, this._cancellable);
-            this._terminal?.setConfig(config);
+            this._ghosttyConfig = config;
+            this._applyConfig();
         } catch (e) {
             const cancelled = e instanceof GLib.Error &&
                 e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED);

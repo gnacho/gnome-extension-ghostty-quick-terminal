@@ -597,8 +597,16 @@ grep -q 'received SIGUSR2, reloading configuration' "$sandbox/shell.log" \
 step "a theme change reaches the open terminal (luminance $dark then $light)"
 
 ext_settings set tab-bar bottom
+ext_settings set tab-bar-always true
 ext_settings set override-opacity true
 ext_settings set opacity 0.8
+ext_settings set font-size 13
+ext_settings set padding 8
+ext_settings set cursor-style bar
+ext_settings set cursor-blink off
+ext_settings set confirm-close off
+ext_settings set window-theme dark
+ext_settings set theme-dark 'Builtin Dark'
 sleep 2
 python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wrong: $(cat "$appearance_conf")"
 import sys
@@ -631,7 +639,6 @@ assert files[0] == f'--config-file=?{sys.argv[2]}', files
 assert files[1].endswith('quick-terminal.conf'), files
 print('headless: appearance file first, pinned file last')
 PY_FLAGS
-ext_settings set tab-bar-always true
 for key in tab-bar tab-bar-always override-opacity opacity theme theme-dark \
   window-theme font-size padding cursor-style cursor-blink confirm-close; do
   ext_settings reset "$key"
@@ -722,22 +729,6 @@ ext_call Show >/dev/null
 sleep 2
 step 'the maximize shortcut needs a focused terminal'
 
-# A partial span covers part of the edge, where the alignment decides which
-# part. The monitor is 1280 wide, so half of it is 640.
-ext_settings set span 50
-for pair in 'start 0' 'center 320' 'end 640'; do
-  read -r alignment expected_x <<<"$pair"
-  ext_settings set alignment "$alignment"
-  sleep 2
-  spanned=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
-  [[ "$spanned" == "[$expected_x,640]" ]] \
-    || fail "span 50 aligned $alignment expected [$expected_x,640], got $spanned"
-done
-ext_settings reset span
-ext_settings reset alignment
-sleep 2
-full=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
-[[ "$full" == "[0,1280]" ]] || fail "the default span is not the full width any more: $full"
 # Ghostty's menu is reached through the actions GTK publishes for the window,
 # and the address comes off the window itself. If Mutter ever stops carrying
 # it on Wayland the menu goes dead without a word, so the address is checked
@@ -806,6 +797,22 @@ msgunfmt "$mo" | grep -q '^msgid "Preferences"' \
   || fail 'the installed catalogue does not carry the menu strings'
 step 'the Spanish catalogue is installed and compiled'
 
+# A partial span covers part of the edge, where the alignment decides which
+# part. The monitor is 1280 wide, so half of it is 640.
+ext_settings set span 50
+for pair in 'start 0' 'center 320' 'end 640'; do
+  read -r alignment expected_x <<<"$pair"
+  ext_settings set alignment "$alignment"
+  sleep 2
+  spanned=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+  [[ "$spanned" == "[$expected_x,640]" ]] \
+    || fail "span 50 aligned $alignment expected [$expected_x,640], got $spanned"
+done
+ext_settings reset span
+ext_settings reset alignment
+sleep 2
+full=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$full" == "[0,1280]" ]] || fail "the default span is not the full width any more: $full"
 step 'a partial span is aligned on its edge'
 
 # The preferences run in their own process, so a broken import or a widget

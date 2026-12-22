@@ -61,7 +61,7 @@
         <choice value="top"/>
         <choice value="bottom"/>
       </choices>
-      <default>'hidden'</default>
+      <default>'config'</default>
       <summary>Tab bar</summary>
       <description>Where Ghostty draws the tab bar of the quick terminal. Left and right are not offered because Ghostty does not have them. Hidden leaves the tabs reachable through the tab overview and the keyboard only.</description>
     </key>

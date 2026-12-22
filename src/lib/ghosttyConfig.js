@@ -49,3 +49,21 @@ export function quickTerminalSettings(map) {
         screen: screen === 'mouse' ? 'pointer' : 'primary',
     };
 }
+
+// What the preferences say on top of what Ghostty's config said. Ghostty
+// remains the source of truth and `config` everywhere leaves it untouched;
+// these three describe the drop-down the shell draws, which is why they are
+// settled here rather than in the file Ghostty reads.
+export function applyOverrides(config, {
+    position = 'config', autohide = 'config', animationMs = -1,
+} = {}) {
+    const duration = Math.round(Number(animationMs));
+    return {
+        ...config,
+        position: POSITIONS.includes(position) ? position : config.position,
+        autohide: autohide === 'on' || (autohide === 'config' && config.autohide),
+        animationMs: Number.isFinite(duration) && duration >= 0
+            ? Math.min(2000, duration)
+            : config.animationMs,
+    };
+}

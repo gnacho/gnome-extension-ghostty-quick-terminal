@@ -14,6 +14,8 @@ export const WINDOW_THEMES = ['config', 'auto', 'system', 'light', 'dark', 'ghos
 export const TRISTATE = ['config', 'on', 'off'];
 
 const MIN_OPACITY = 0.1;
+const MAX_FONT_SIZE = 72;
+const MAX_PADDING = 200;
 
 function clampOpacity(value) {
     const n = Number(value);

@@ -6,7 +6,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {ALIGNMENTS} from './lib/geometry.js';
+import {ALIGNMENTS, POSITIONS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
 import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance.js';
 import {monitorLabel} from './lib/monitors.js';
@@ -16,6 +16,8 @@ import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflict
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
 
 const SHORTCUT_KEYS = ['toggle', 'size-inc', 'size-dec', 'toggle-maximize'];
+
+const POSITIONS_WITH_CONFIG = ['config', ...POSITIONS];
 
 export default class GhosttyQuickTerminalPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -89,6 +91,19 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     _findConflict(accelerator, settings, key) {
         if (!accelerator)
             return null;
+    // Every Ghostty setting the preferences mirror has "from the Ghostty
+    // config" as its first choice, so they all build the same way.
+    _comboRow(settings, key, title, subtitle, values, labels) {
+        const row = new Adw.ComboRow({
+            title,
+            subtitle,
+            model: Gtk.StringList.new(labels),
+            selected: Math.max(0, values.indexOf(settings.get_string(key))),
+        });
+        row.connect('notify::selected', () => settings.set_string(key, values[row.selected]));
+        return row;
+    }
+
         return findConflict(accelerator, this._shortcutOwners(settings, key), normalizeAccelerator);
     }
 
@@ -179,10 +194,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     // time the extension starts a terminal, not on the running one.
     _appearanceGroup(settings) {
         const group = new Adw.PreferencesGroup({
-            title: 'Appearance',
-            description: 'Applies to the quick terminal only, and to the one ' +
-                'already open. Your Ghostty config keeps everything left ' +
-                'untouched here.',
+            title: _('Appearance'),
+            description: _('Applies to the quick terminal only, and to the one already open. Your Ghostty config keeps everything left untouched here.'),
         });
 
         const values = ['hidden', 'bottom'];
@@ -417,10 +430,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
     _ghosttyGroup(window) {
         const group = new Adw.PreferencesGroup({
-            title: 'From the Ghostty config',
-            description: 'Position, autohide, animation duration and screen come from ' +
-                'the quick-terminal keys in your Ghostty config and apply when the ' +
-                'file is saved.',
+            title: _('From the Ghostty config'),
+            description: _('The first rows mirror the quick-terminal keys in your Ghostty config, which is where their default comes from. Anything set here wins over the file.'),
         });
         const row = new Adw.ActionRow({
             title: 'Ghostty configuration reference',
