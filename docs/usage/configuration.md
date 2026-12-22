@@ -42,15 +42,16 @@ or from the Extensions app.
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
 | Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
-| Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
+| Size | 40 percent | Height for top and bottom, width for left and right, both for center. Percentages are of the work area, the screen minus the top bar and anything else reserved, so a maximized terminal does not cover the top bar either. Dragging the open edge or resizing via the window manager updates it |
 | Span | 100 percent | How much of the other axis the terminal covers: width for top and bottom, height for left and right. Full width across an ultrawide is a long way for the eyes to travel, and Ghostty has no setting of its own for this. A centered terminal is sized on both axes by Size, so Span does not apply to it |
-| Alignment | Center | Where a terminal narrower than the screen sits along its edge. Start is left for top and bottom, top for left and right. Resizing the window sideways updates Span, and Alignment then decides where the narrower window sits |
-| Maximize | Off | Fills the work area for as long as it is on, with a shortcut of its own. Size and Span keep their values, so turning it off puts the terminal back where it was. The resize shortcuts do nothing while it is on, since there is nothing left to resize |
+| Alignment | Center | Where a terminal narrower than the work area sits along its edge. Start is left for top and bottom, top for left and right. Resizing the window sideways updates Span, and Alignment then decides where the narrower window sits |
+| Maximize | Off | Fills the work area for as long as it is on, as a switch and as a shortcut of its own. Size and Span keep their values, so turning it off puts the terminal back where it was, and the three rows are greyed out while it is on. The resize shortcuts do nothing either and the drag handle on the open edge goes away, since there is nothing left to resize |
 | Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
 | Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config |
 | Theme | from the Ghostty config | A Ghostty theme for the quick terminal only. Use a name from `ghostty +list-themes`, capitals included; a name Ghostty does not know is ignored and the terminal still opens |
 | Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
 | Ghostty command | `ghostty` | The binary to launch |
+| Extra arguments | none | Appended to the Ghostty command line |
 
 ### Shortcuts GNOME already answers to
 
@@ -67,7 +68,9 @@ keep, and the row keeps a warning next to a combination that is taken.
 The check reads the GSettings schemas, which is all the preferences can see
 from outside the shell. A shortcut an application grabs for itself, rather
 than registering it with GNOME, is not in there and cannot be reported.
-| Extra arguments | none | Appended to the Ghostty command line |
+Neither is one held by another extension, which keeps its shortcuts in a
+schema of its own: ddterm, for one, answers to `<Control>Escape` without the
+desktop knowing.
 
 Tab bar, opacity and theme reach Ghostty in a config file the extension
 writes, and a change to any of them applies to the terminal that is already

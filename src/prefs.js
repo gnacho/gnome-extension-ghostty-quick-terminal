@@ -40,7 +40,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(this._shortcutRow(window, settings, 'size-dec',
             'Shrink the terminal', 'Removes 5 percent along the drop axis'));
         group.add(this._shortcutRow(window, settings, 'toggle-maximize',
-            'Maximize the terminal', 'Fills the screen and puts it back, size and span kept'));
+            'Maximize the terminal', 'Fills the work area and puts it back, size and span kept'));
         return group;
     }
 
@@ -107,19 +107,35 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
         const alignmentRow = new Adw.ComboRow({
             title: 'Alignment',
-            subtitle: 'Where a terminal narrower than the screen sits along its edge',
+            subtitle: 'Where a terminal narrower than the work area sits along its edge',
             model: Gtk.StringList.new(['Start', 'Center', 'End']),
             selected: Math.max(0, ALIGNMENTS.indexOf(settings.get_string('alignment'))),
         });
         alignmentRow.connect('notify::selected',
             () => settings.set_string('alignment', ALIGNMENTS[alignmentRow.selected]));
-        // Across the whole edge there is nothing left to align.
-        const syncAlignment = () => {
-            alignmentRow.sensitive = settings.get_int('span') < 100;
+        const syncGeometry = () => {
+            // Maximized, the three of them describe a terminal that is not
+            // on screen, and across the whole edge there is nothing left to
+            // align either.
+            const maximized = settings.get_boolean('maximize');
+            size.sensitive = !maximized;
+            span.sensitive = !maximized;
+            alignmentRow.sensitive = !maximized && settings.get_int('span') < 100;
         };
-        syncAlignment();
-        settings.connect('changed::span', syncAlignment);
+        syncGeometry();
+        settings.connect('changed::span', syncGeometry);
+        settings.connect('changed::maximize', syncGeometry);
         group.add(alignmentRow);
+
+        // A state rather than a preference, but it outlives the session and
+        // its shortcut comes unbound, so leaving it out would mean a feature
+        // the preferences cannot reach at all.
+        const maximize = new Adw.SwitchRow({
+            title: 'Maximize',
+            subtitle: 'Fills the work area; size and span keep their values',
+        });
+        settings.bind('maximize', maximize, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(maximize);
 
         const panelIcon = new Adw.SwitchRow({
             title: 'Panel icon',

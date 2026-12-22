@@ -87,6 +87,20 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Reviewing the branch against Ghostty's own settings turned up a defect that
+  had nothing to do with the review: `maximize = true` or `fullscreen = true`
+  in a user's Ghostty config left the drop-down covering the screen with Size,
+  Span and the position doing nothing at all. Mutter's `constrain_maximization`
+  hands a maximized window the whole work area and overrules
+  `move_resize_frame`, so the extension was asking for a geometry that was
+  being thrown away, and its retry loop ran to exhaustion each time. The
+  window is now taken back before it is placed, which also covers Ghostty's
+  own maximize and fullscreen keybinds, and the pinned config file turns both
+  settings off so a terminal never starts that way. Measured both ways: the
+  harness step passes with the fix and fails without it.
+- Maximize was reachable only through a shortcut that comes unbound, so the
+  preferences now carry the switch the documentation already described, and
+  Size, Span and Alignment grey out while it is on.
 - Maximize is a state of its own rather than a size of 100 percent, which is
   how ddterm does it and is better than what I had in mind: the size and the
   span keep their values while it is on, so turning it off puts the terminal

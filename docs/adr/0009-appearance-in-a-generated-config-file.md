@@ -79,3 +79,8 @@ extension did.
 - The extension writes to the runtime directory, which it did not before. A
   failure to write is not caught: it would be a broken session rather than a
   setting that quietly does nothing.
+- Disabling the extension leaves the file behind, deliberately. The shell
+  disables extensions when the screen locks, and the terminal is kept alive
+  across that on purpose, so deleting the file there would strip the
+  appearance off a terminal still in use the next time it reloaded. The file
+  lives in the runtime directory, so the session end clears it anyway.

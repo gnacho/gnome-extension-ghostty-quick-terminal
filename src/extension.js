@@ -116,7 +116,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     // is tested, shares the runtime directory with the session around it and
     // would otherwise write over the appearance its terminal is reading.
     _appearancePath() {
-        const display = GLib.getenv('WAYLAND_DISPLAY') ?? 'display';
+        // Wayland allows an absolute path there, which would turn the name
+        // into a path of its own.
+        const display = (GLib.getenv('WAYLAND_DISPLAY') ?? 'display').replaceAll('/', '-');
         return GLib.build_filenamev([
             GLib.get_user_runtime_dir(),
             'ghostty-quick-terminal',
