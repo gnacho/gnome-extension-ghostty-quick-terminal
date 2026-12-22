@@ -68,10 +68,13 @@ from outside the shell. A shortcut an application grabs for itself, rather
 than registering it with GNOME, is not in there and cannot be reported.
 | Extra arguments | none | Appended to the Ghostty command line |
 
-Tab bar, opacity and theme reach Ghostty as command line flags, so a change
-applies the next time the extension starts a terminal. A running shell
-session is left alone. See the
-[decision record](../adr/0008-appearance-overrides-on-the-command-line.md).
+Tab bar, opacity and theme reach Ghostty in a config file the extension
+writes, and a change to any of them applies to the terminal that is already
+open: the file is rewritten and Ghostty is asked to read its configuration
+again. Your own `quick-terminal.conf` still overrides all three, since it is
+loaded last. See the decision records on the
+[precedence](../adr/0008-appearance-overrides-on-the-command-line.md) and on
+the [file](../adr/0009-appearance-in-a-generated-config-file.md).
 
 ## From the command line
 

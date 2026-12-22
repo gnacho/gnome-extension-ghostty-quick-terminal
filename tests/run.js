@@ -11,7 +11,7 @@ import {
     stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
-import {appearanceArgs} from '../src/lib/appearance.js';
+import {appearanceConfig} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {resolveMonitor} from '../src/lib/monitors.js';
 import {
@@ -120,20 +120,29 @@ eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index f
 eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');
 eq(resolveMonitor('DP-1', {screen: 'primary', primary: 0, pointer: 0, focused: 0, connectors: []}), 0, 'no monitors at all');
 
-eq(appearanceArgs(), [], 'no appearance flags by default');
-eq(appearanceArgs({tabBar: 'bottom'}),
-    ['--gtk-tabs-location=bottom', '--window-show-tab-bar=always'], 'tab bar at the bottom');
-eq(appearanceArgs({tabBar: 'hidden'}), [], 'hidden tab bar adds nothing');
-eq(appearanceArgs({opacity: 0.9}), ['--background-opacity=0.9'], 'opacity flag');
-eq(appearanceArgs({opacity: 0}), ['--background-opacity=0.1'], 'opacity clamps to visible');
-eq(appearanceArgs({opacity: 4}), ['--background-opacity=1'], 'opacity clamps to opaque');
-eq(appearanceArgs({opacity: 0.8333}), ['--background-opacity=0.83'], 'opacity rounds to two digits');
-eq(appearanceArgs({opacity: 'x'}), ['--background-opacity=1'], 'garbage opacity falls back to opaque');
-eq(appearanceArgs({theme: 'Catppuccin Mocha'}), ['--theme=Catppuccin Mocha'], 'theme flag');
-eq(appearanceArgs({theme: '   '}), [], 'blank theme is left out');
-eq(appearanceArgs({tabBar: 'bottom', opacity: 0.95, theme: 'nord'}),
-    ['--gtk-tabs-location=bottom', '--window-show-tab-bar=always', '--background-opacity=0.95', '--theme=nord'],
-    'every appearance flag at once');
+// The appearance file. Lines are checked one by one so the comment header
+// is free to change without the tests caring.
+const lines = settings => appearanceConfig(settings).trim().split('\n')
+    .filter(line => !line.startsWith('#'));
+
+eq(lines(), ['gtk-tabs-location = top', 'window-show-tab-bar = auto'],
+    'the default appearance is Ghostty\'s own');
+eq(lines({tabBar: 'bottom'}),
+    ['gtk-tabs-location = bottom', 'window-show-tab-bar = always'], 'tab bar at the bottom');
+eq(lines({tabBar: 'hidden'}), lines(), 'a hidden tab bar is the default');
+eq(lines({opacity: 0.9}).at(-1), 'background-opacity = 0.9', 'opacity is written');
+eq(lines({opacity: 0}).at(-1), 'background-opacity = 0.1', 'opacity clamps to visible');
+eq(lines({opacity: 4}).at(-1), 'background-opacity = 1', 'opacity clamps to opaque');
+eq(lines({opacity: 0.8333}).at(-1), 'background-opacity = 0.83', 'opacity rounds to two digits');
+eq(lines({opacity: 'x'}).at(-1), 'background-opacity = 1', 'garbage opacity falls back to opaque');
+eq(lines({theme: 'Catppuccin Mocha'}).at(-1), 'theme = Catppuccin Mocha', 'theme is written');
+eq(lines({theme: '   '}), lines(), 'a blank theme is left out');
+eq(lines({tabBar: 'bottom', opacity: 0.95, theme: 'nord'}),
+    ['gtk-tabs-location = bottom', 'window-show-tab-bar = always',
+        'background-opacity = 0.95', 'theme = nord'],
+    'every appearance key at once');
+eq(appearanceConfig().startsWith('#'), true, 'the file says who writes it');
+eq(appearanceConfig().endsWith('\n'), true, 'the file ends in a newline');
 
 const sample = `
 # comment

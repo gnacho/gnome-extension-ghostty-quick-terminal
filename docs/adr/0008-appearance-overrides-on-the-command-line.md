@@ -49,8 +49,10 @@ bottom edge, translucent background included.
 ## Consequences
 
 - The flags are read when a terminal is launched, so a change applies to
-  the next one rather than to a running shell session. The preferences say
-  so.
+  the next one rather than to a running shell session. This is what decision
+  record 0009 later fixed, by moving the same three settings into a file the
+  extension writes and reloading it. The precedence measured here still
+  holds; only the mechanism changed.
 - The window keeps `gtk-titlebar = false` and `window-decoration = none`
   from the pinned file in every case.
 - Theme names are case sensitive and a name Ghostty does not know is

@@ -13,7 +13,7 @@ covered by unit tests run with `gjs`.
 | Module | Owns |
 |--------|------|
 | `extension.js` | Enable and disable, keybinding, wiring of the parts below |
-| `lib/appearance.js` | Turning the tab bar, opacity and theme settings into Ghostty flags. Pure. |
+| `lib/appearance.js` | Turning the tab bar, opacity and theme settings into Ghostty configuration text. Pure. |
 | `lib/geometry.js` | Target rectangle, off-screen offset and open-edge handle math from work area, position and size. Pure. |
 | `lib/ghosttyConfig.js` | Parsing `ghostty +show-config` output into the quick-terminal settings. Pure. |
 | `lib/ghostty.js` | Launching Ghostty, loading its config, watching the config directory |

@@ -4,7 +4,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {appearanceArgs} from './appearance.js';
+
 import {parseShowConfig, quickTerminalSettings} from './ghosttyConfig.js';
 
 // Application id of the quick terminal. Distinct from Ghostty's default so
@@ -17,12 +17,16 @@ const DEBOUNCE_MS = 500;
 // keys a drop-down must not lose live in a file passed as one.
 export const OVERRIDES_FILE = 'quick-terminal.conf';
 
-export function launchArgs(command, overridesPath, extraArgs = [], appearance = {}) {
+// Config files are read in the order they are given, so the pinned file
+// comes last and the appearance written by the extension before it. The `?`
+// marks the appearance file as optional: it lives in the runtime directory
+// and the terminal has to start even if it is not there.
+export function launchArgs(command, overridesPath, extraArgs = [], appearancePath = null) {
     return [
         command,
         `--class=${APP_ID}`,
         '--gtk-single-instance=false',
-        ...appearanceArgs(appearance),
+        ...appearancePath ? [`--config-file=?${appearancePath}`] : [],
         `--config-file=${overridesPath}`,
         ...extraArgs,
     ];
@@ -50,6 +54,14 @@ export class GhosttyClient {
 
     ownsWindow(window) {
         return this._pid > 0 && window.get_pid() === this._pid;
+    }
+
+    // Ghostty installs a SIGUSR2 handler that reloads its configuration,
+    // which is how a change to the appearance file reaches a terminal that
+    // is already running. 12 is SIGUSR2 on the platforms the shell runs on.
+    reloadConfig() {
+        if (this.alive)
+            this._subprocess.send_signal(12);
     }
 
     terminate() {

@@ -6,6 +6,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {appearanceConfig} from './lib/appearance.js';
 import {DBusApi} from './lib/dbus.js';
 import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
@@ -17,6 +18,10 @@ import {QuickTerminal} from './lib/terminal.js';
 // survive a lock without a hidden terminal reappearing on unlock.
 let parked = null;
 
+// Settings written into the appearance file, each of which has to reach a
+// terminal that is already open.
+const APPEARANCE_KEYS = ['tab-bar', 'override-opacity', 'opacity', 'theme'];
+
 export default class GhosttyQuickTerminalExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
@@ -27,7 +32,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 this._settings.get_string('ghostty-command'),
                 this.dir.get_child(OVERRIDES_FILE).get_path(),
                 this._settings.get_strv('extra-args'),
-                this._appearance())),
+                this._appearancePath())),
         });
         if (parked?.client.alive)
             this._terminal.adopt(parked.client, {visible: parked.visible});
@@ -52,6 +57,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.replace());
         this._alignmentChangedId = this._settings.connect('changed::alignment',
             () => this._terminal.replace());
+        this._appearanceChangedIds = APPEARANCE_KEYS.map(key =>
+            this._settings.connect(`changed::${key}`, () => this._writeAppearance()));
+        this._writeAppearance();
         this._panelIcon = null;
         this._panelIconChangedId = this._settings.connect('changed::panel-icon',
             () => this._syncPanelIcon());
@@ -78,6 +86,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._settings.disconnect(this._alignmentChangedId);
         this._settings.disconnect(this._monitorChangedId);
         this._settings.disconnect(this._panelIconChangedId);
+        for (const id of this._appearanceChangedIds)
+            this._settings.disconnect(id);
+        this._appearanceChangedIds = null;
         this._panelIcon?.destroy();
         this._panelIcon = null;
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
@@ -89,16 +100,42 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._settings = null;
     }
 
-    // Read at launch, since Ghostty takes these on its command line. A
-    // change applies to the next terminal the extension starts.
-    _appearance() {
-        return {
+    // The appearance lives in a file of its own so that a change reaches a
+    // terminal that is already running: Ghostty re-reads its config files on
+    // SIGUSR2, while the command line stays as it was started with. The
+    // runtime directory is the right home for it, since it is rewritten on
+    // every enable and means nothing once the session is over.
+    // The display is in the name because a nested shell, which is how this
+    // is tested, shares the runtime directory with the session around it and
+    // would otherwise write over the appearance its terminal is reading.
+    _appearancePath() {
+        const display = GLib.getenv('WAYLAND_DISPLAY') ?? 'display';
+        return GLib.build_filenamev([
+            GLib.get_user_runtime_dir(),
+            'ghostty-quick-terminal',
+            `appearance-${display}.conf`,
+        ]);
+    }
+
+    _writeAppearance() {
+        const path = this._appearancePath();
+        const file = Gio.File.new_for_path(path);
+        const text = appearanceConfig({
             tabBar: this._settings.get_string('tab-bar'),
             opacity: this._settings.get_boolean('override-opacity')
                 ? this._settings.get_double('opacity')
                 : null,
             theme: this._settings.get_string('theme'),
-        };
+        });
+        try {
+            file.get_parent().make_directory_with_parents(null);
+        } catch (e) {
+            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
+                throw e;
+        }
+        file.replace_contents(new TextEncoder().encode(text), null, false,
+            Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+        this._terminal?.reloadConfig();
     }
 
     _syncPanelIcon() {

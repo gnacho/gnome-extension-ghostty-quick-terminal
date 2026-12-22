@@ -144,6 +144,12 @@ export class QuickTerminal {
         this._place();
     }
 
+    // Asks a running terminal to read its configuration again. Nothing to do
+    // when there is none: the next one starts with the new file.
+    reloadConfig() {
+        this._client?.reloadConfig();
+    }
+
     // Keyboard resize. It only acts on a focused terminal, so the binding
     // leaves the size alone while the drop-down is hidden or in the back.
     adjustSize(delta) {

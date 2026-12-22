@@ -149,9 +149,9 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     _appearanceGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: 'Applies to the quick terminal only, and from the ' +
-                'next time it starts. Your Ghostty config keeps everything ' +
-                'left untouched here.',
+            description: 'Applies to the quick terminal only, and to the one ' +
+                'already open. Your Ghostty config keeps everything left ' +
+                'untouched here.',
         });
 
         const values = ['hidden', 'bottom'];

@@ -87,6 +87,19 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Appearance settings apply to the terminal that is already open, which took
+  finding out that a reload does not help a command line flag. Ghostty's
+  `Config.load` rebuilds everything from defaults, the user's files, the
+  command line and then the files named by `config-file`, and the command
+  line it re-applies is the one the process started with. So the three
+  appearance settings moved into a file of their own, passed before the
+  pinned one and therefore still beaten by it, and a change rewrites that
+  file and sends SIGUSR2, which Ghostty handles by reloading. Measured by
+  screenshotting the open window before and after a theme change rather than
+  by trusting that a reload reaches a live surface. The file name carries the
+  Wayland display: the nested shell the harness runs shares the runtime
+  directory with the session around it, and without that it would write over
+  the appearance of the terminal in the real session.
 - The terminal can now cover part of its edge instead of the whole of it,
   aligned to the start, the centre or the end. This is the one idea from
   ddterm worth taking, rather than a setting Ghostty already has: on a wide
