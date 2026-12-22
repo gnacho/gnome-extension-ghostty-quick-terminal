@@ -40,7 +40,7 @@ or from the Extensions app.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
-| Grow and shrink shortcuts | `Ctrl+Up`, `Ctrl+Down` | Resize the focused terminal by 5 percent along its drop axis. The shell can only take a combination from every application at once, so these two are registered while the terminal is on screen and given back the moment it hides. While the drop-down is open they do not reach whatever is running inside it, which matters for a TUI that uses them |
+| Grow and shrink shortcuts | `Ctrl+Down`, `Ctrl+Up` | Resize the focused terminal by 5 percent along its drop axis. The arrow points the way the free edge travels, so a terminal dropping from the top grows with `Ctrl+Down`. Dropped from the bottom it grows upwards instead, and the two want swapping. The shell can only take a combination from every application at once, so these two are registered while the terminal is on screen and given back the moment it hides. While the drop-down is open they do not reach whatever is running inside it, which matters for a TUI that uses them |
 | Position | From the Ghostty config | Edge the terminal drops from. Same five values as `quick-terminal-position`, which is where the default comes from |
 | Hide when it loses focus | From the Ghostty config | Puts the terminal away as soon as another window takes the keyboard, overriding `quick-terminal-autohide` |
 | Animation duration | From the Ghostty config | Milliseconds to slide in and out. Zero drops it instantly and -1 takes `quick-terminal-animation-duration` from the Ghostty config |
@@ -54,6 +54,7 @@ or from the Extensions app.
 | Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config. The slider runs from barely visible to opaque |
 | Theme | from the Ghostty config | A Ghostty theme for the quick terminal only, picked from a searchable list of every theme Ghostty ships, 819 of them here. The ones Ghostty signs itself come first, then a short group of widely used ones, and the rest stays alphabetical. A list is offered rather than a name to type because Ghostty ignores a theme it does not know without saying so, which made a typo look like a setting that did nothing |
 | Dark theme | from the Ghostty config | Filled in alongside the theme above, the two become Ghostty's `light:a,dark:b` and the terminal follows the system light and dark preference. Left empty, the theme above is used for both |
+| Tab overview shortcut | `ctrl+shift+d` | Opens Ghostty's own tab overview, the grid of open tabs. Ghostty leaves the overview unbound and draws its button in a title bar this window has not, so there is otherwise no way to it at all. The keybind is written to the config file only the quick terminal reads, never to a Ghostty window that has a title bar. Ghostty syntax, lower case, joined with plus signs; empty adds nothing, and anything that is not a plain combination is dropped rather than written |
 | Window theme | From the Ghostty config | Which theme the window itself follows: the background colour, the system, or one of the two outright |
 | Font size | From the Ghostty config | Points. Zero leaves `font-size` alone |
 | Window padding | From the Ghostty config | Pixels between the text and the window edge, on both axes. Minus one leaves `window-padding-x` and `window-padding-y` alone |
@@ -97,16 +98,34 @@ which is how a desktop draws an application's menu without the application
 drawing it, and the shell activates them by name.
 
 The tab overview is not among them, because Ghostty does not publish an
-action for it. It is in the command palette, under Toggle Tab Overview, and
-a keybind of your own in the Ghostty config reaches it directly:
+action for it, and it is not among Ghostty's 74 default keybinds either,
+while the button for it belongs to a title bar this window has not. So there
+was no way to it at all, which is why the extension writes one into the
+config file only the quick terminal reads:
 
 ```ini
 keybind = ctrl+shift+d=toggle_tab_overview
 ```
 
-Ghostty ships no default for it, which is why the extension says so here
-rather than pinning one: a keybind in the files the extension passes would
-win over yours, since they are read after your config.
+That file is read after your own config, so this keybind wins over one of
+yours on the same combination. The combination is the Tab overview shortcut
+row in the preferences: change it there, or empty the row to have the
+extension write nothing and keep the key entirely to yourself.
+
+Ctrl and Enter go to the terminal rather than to Ghostty. Ghostty binds the
+combination to `toggle_fullscreen`, which cannot work on a window the shell
+places: it goes fullscreen, Mutter sizes it itself, and the extension takes
+it straight back, so the key was being spent on an action that undid itself.
+The pinned config unbinds it, which sends the key through to whatever is
+running in the terminal. `maximize` in the preferences is the way to fill
+the screen, and it fills the work area and goes back.
+
+Ctrl, Shift and N go the same way, for a worse reason. Ghostty binds it to
+`new_window`, and a second window of the same process reads the same pinned
+config, so it comes up with no decoration and no title bar. The extension
+places only the first window the process owns, so nothing moves that one and
+nothing closes it either, short of Alt and F4. The desktop launcher opens a
+Ghostty window from your own config, which this file never touches.
 
 Tab bar, opacity and theme reach Ghostty in a config file the extension
 writes, and a change to any of them applies to the terminal that is already

@@ -4,7 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Ghostty Quick Terminal\n"
-"Report-Msgid-Bugs-To: https://github.com/abn/gnome-extension-ghostty-quick-terminal/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/abn/gnome-extension-ghostty-quick-"
+"terminal/issues\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -56,16 +57,16 @@ msgid "Toggle the terminal"
 msgstr "Mostrar u ocultar el terminal"
 
 #: src/prefs.js:41
-msgid "Adds 5 percent along the drop axis"
-msgstr "Añade un 5 por ciento en el eje por el que cae"
+msgid "Adds 5 percent along the drop axis. The arrow follows the edge: dropping from the top, down grows"
+msgstr "Añade un 5 por ciento en el eje de caída. La flecha sigue al borde: si cae desde arriba, abajo agranda"
 
 #: src/prefs.js:41
 msgid "Grow the terminal"
 msgstr "Agrandar el terminal"
 
 #: src/prefs.js:43
-msgid "Removes 5 percent along the drop axis"
-msgstr "Quita un 5 por ciento en el eje por el que cae"
+msgid "Removes 5 percent along the drop axis. Swap the two if the terminal drops from the bottom"
+msgstr "Quita un 5 por ciento en el eje de caída. Si el terminal cae desde abajo, intercambia los dos"
 
 #: src/prefs.js:43
 msgid "Shrink the terminal"
@@ -104,8 +105,8 @@ msgid "Center"
 msgstr "Centro"
 
 #: src/prefs.js:112 src/prefs.js:115 src/prefs.js:202 src/prefs.js:257
-#: src/prefs.js:260 src/prefs.js:263 src/prefs.js:266 src/prefs.js:322
-#: src/prefs.js:407 src/prefs.js:430
+#: src/prefs.js:260 src/prefs.js:263 src/prefs.js:266 src/prefs.js:329
+#: src/prefs.js:414 src/prefs.js:437
 msgid "From the Ghostty config"
 msgstr "De la configuración de Ghostty"
 
@@ -330,89 +331,97 @@ msgid "Light"
 msgstr "Claro"
 
 #: src/prefs.js:270
+msgid "Tab overview shortcut"
+msgstr "Atajo de la vista de pestañas"
+
+#: src/prefs.js:271
+msgid "Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing."
+msgstr "Ghostty no asigna ninguna tecla a su vista de pestañas, y un desplegable no tiene barra de título que pulsar, así que la extensión añade este atajo a la configuración que solo lee el terminal rápido. Sintaxis de Ghostty, en minúsculas y unida con signos de más. Vacío no añade nada."
+
+#: src/prefs.js:277
 msgid "Theme"
 msgstr "Tema"
 
-#: src/prefs.js:271
+#: src/prefs.js:278
 msgid "Every theme Ghostty ships, searchable. The ones it signs itself come first, then a few widely used ones, and the rest stays alphabetical."
 msgstr "Todos los temas que trae Ghostty, con buscador. Primero los que firma él, luego unos cuantos de uso extendido, y el resto queda alfabético."
 
-#: src/prefs.js:273
+#: src/prefs.js:280
 msgid "Dark theme"
 msgstr "Tema oscuro"
 
-#: src/prefs.js:274
+#: src/prefs.js:281
 msgid "Filled in alongside the theme above, the terminal follows the system light and dark preference. Left empty, the theme above is used for both."
 msgstr "Relleno junto al tema de arriba, el terminal sigue la preferencia de claro y oscuro del sistema. Vacío, se usa el de arriba para ambos."
 
-#: src/prefs.js:308
+#: src/prefs.js:315
 msgid "From Ghostty"
 msgstr "De Ghostty"
 
-#: src/prefs.js:309
+#: src/prefs.js:316
 msgid "Widely used"
 msgstr "De uso extendido"
 
-#: src/prefs.js:310
+#: src/prefs.js:317
 msgid "Everything else"
 msgstr "El resto"
 
-#: src/prefs.js:311
+#: src/prefs.js:318
 msgid "Not installed"
 msgstr "No instalado"
 
-#: src/prefs.js:407
+#: src/prefs.js:414
 msgid "Focused window"
 msgstr "La de la ventana enfocada"
 
-#: src/prefs.js:407
+#: src/prefs.js:414
 msgid "Monitor under the pointer"
 msgstr "La que esté bajo el puntero"
 
-#: src/prefs.js:407
+#: src/prefs.js:414
 msgid "Primary monitor"
 msgstr "La pantalla principal"
 
-#: src/prefs.js:418
+#: src/prefs.js:425
 msgid "Monitor"
 msgstr "Pantalla"
 
-#: src/prefs.js:419
+#: src/prefs.js:426
 msgid "Screen the terminal drops on"
 msgstr "Pantalla en la que cae el terminal"
 
-#: src/prefs.js:431
+#: src/prefs.js:438
 msgid "The first rows mirror the quick-terminal keys in your Ghostty config, which is where their default comes from. Anything set here wins over the file."
 msgstr "Las primeras filas reflejan las claves quick-terminal de tu configuración de Ghostty, de donde sale su valor por omisión. Lo que pongas aquí gana al fichero."
 
-#: src/prefs.js:434
+#: src/prefs.js:441
 msgid "Ghostty configuration reference"
 msgstr "Referencia de configuración de Ghostty"
 
-#: src/prefs.js:435
+#: src/prefs.js:442
 msgid "quick-terminal-position and related keys"
 msgstr "quick-terminal-position y las claves relacionadas"
 
-#: src/prefs.js:447
+#: src/prefs.js:454
 msgid "Set shortcut"
 msgstr "Asignar atajo"
 
-#: src/prefs.js:456
+#: src/prefs.js:463
 msgid "Press a key combination."
 msgstr "Pulsa una combinación de teclas."
 
-#: src/prefs.js:457
+#: src/prefs.js:464
 msgid "Backspace clears it. Escape cancels."
 msgstr "Retroceso la borra. Escape cancela."
 
-#: src/prefs.js:492
+#: src/prefs.js:499
 msgid "Combination already in use"
 msgstr "La combinación ya está en uso"
 
-#: src/prefs.js:495
+#: src/prefs.js:502
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/prefs.js:496
+#: src/prefs.js:503
 msgid "Set anyway"
 msgstr "Asignar de todos modos"

@@ -99,6 +99,60 @@ elsewhere.
   setting from placement, so the row offers top, bottom and hidden, with a
   switch for keeping the bar with a single tab, and `gtk-tabs-location` is
   only written when there is a side to write.
+- Ctrl and Enter went back to the terminal. Ghostty binds it to
+  `toggle_fullscreen`, which is an action this window cannot have: the
+  extension already calls `unmake_fullscreen` on placement, because Mutter
+  sizes a fullscreen window itself and leaves the size, the span and the
+  position with nothing to do. So the key was being spent on something that
+  undid itself. The pinned config unbinds it, and `unbind` rather than
+  `ignore` because unbind sends the key through to the child command while
+  ignore swallows it.
+- The first check of that unbinding was wrong, and worth writing down
+  because it looked right. `ghostty +list-keybinds --config-file=<file>`
+  printed no `ctrl+enter`, which was read as the binding being gone. It
+  does not take that flag: it exits 1 and prints nothing at all for any
+  file, even one holding a single comment, so an unbinding that had done
+  nothing would have looked identical. The harness then died on the exit 1
+  under `set -e`, which is the only reason it was caught. `XDG_CONFIG_HOME`
+  does work, and the real answer is 74 bindings without the pinned config
+  and 72 with it, with `ctrl+enter` and `ctrl+shift+n` the two that go. The
+  step asserts the difference is exactly two, so an empty answer cannot
+  pass as a successful unbinding ever again.
+- Ctrl, Shift and N went back too. Ghostty binds it to `new_window`, and
+  the window it opens belongs to the same process, so it reads the same
+  pinned config and comes up with no decoration and no title bar, while the
+  extension places only the first window the process owns. The result was a
+  window with nothing to grab it by and nothing to close it with. Unbound
+  as well. The reported symptom was the fullscreen key; this one came out
+  of reading what else the 74 defaults would do to a window the shell owns.
+- A step in the harness was failing on a catalogue that was fine. The
+  pipeline was `msgunfmt | grep -q`, and under `pipefail` the `grep -q`
+  closes the pipe on its first match, `msgunfmt` dies of SIGPIPE, and 141
+  comes back as the status of the pipeline. 28 failures in 40 tries, and
+  nothing wrong with the catalogue at all. The output goes into a variable
+  now. Two more places had the same shape, and the one checking the shell
+  log for extension errors was the one that mattered: a SIGPIPE there reads
+  as a false `if`, so a session full of errors would have passed as clean.
+- The resize arrows were the wrong way round. They shipped with Ctrl and up
+  growing the terminal, which reads fine as "up means more" and wrong as
+  soon as you watch it: a terminal dropping from the top grows by pushing
+  its bottom edge down, so the arrow and the edge disagreed. Verified rather
+  than assumed: `quick-terminal-position` defaults to `top` and that is what
+  the reporter was running. The defaults swapped, so the arrow now points
+  the way the edge travels, and the harness asserts the new direction.
+- The tab overview got a keybind of its own. Ghostty binds 74 keys out of
+  the box and the overview is not one of them, and it draws the button for
+  it in a title bar a drop-down has not, so there was no way to reach it at
+  all: not a menu item, not an action on the bus, nothing. The extension
+  writes `keybind = ctrl+shift+d=toggle_tab_overview` into the config file
+  only the quick terminal reads. This is the one appearance key that ships
+  with a value, which is a deliberate exception to every other one of them
+  defaulting to silence: it adds a way in where Ghostty left none, rather
+  than changing something that already worked, and it never reaches a
+  Ghostty window that has a title bar to click. `ctrl+shift+d` was picked
+  because the 74 defaults leave it free. A value that is not a plain
+  combination is dropped rather than written, since Ghostty answers a line
+  it cannot parse with a warning in a log nobody is watching.
 - The theme row became a searchable picker. Typing a name was the one place
   a mistake was invisible: Ghostty ignores a theme it does not know without
   a word, so a wrong capital looked like a setting that did nothing. The

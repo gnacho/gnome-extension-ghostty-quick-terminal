@@ -30,12 +30,18 @@ gnome-extensions enable ghostty-quick-terminal@abn.is
 ```
 
 Press Control and grave, the key left of 1, to drop the terminal down.
-Press it again to put it away. `Ctrl+Up` and `Ctrl+Down` resize it while it
+Press it again to put it away. `Ctrl+Down` and `Ctrl+Up` resize it while it
 is on screen. The shortcuts can be changed in the preferences.
 
 Turn on the panel icon if you would rather use the pointer: a primary click
 toggles the terminal, and a secondary click opens Ghostty's own menu, which
-a window without a title bar has nowhere else to put.
+a window without a title bar has nowhere else to put. A right click inside
+the terminal opens that same menu, since Ghostty puts it there itself.
+
+`Ctrl+Shift+D` opens Ghostty's tab overview. Ghostty leaves the overview
+unbound and draws its button in a title bar this window has not, so the
+extension adds the keybind to the config only the quick terminal reads. The
+combination is a preference, and emptying it writes nothing at all.
 
 ## Configure
 

@@ -12,8 +12,8 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `toggle` | `as` | `['<Control>grave']` | Keybinding that shows, focuses or hides the terminal |
-| `size-inc` | `as` | `['<Control>Up']` | Keybinding that grows the focused terminal by 5 percent; registered only while the terminal is on screen |
-| `size-dec` | `as` | `['<Control>Down']` | Keybinding that shrinks the focused terminal by 5 percent; registered only while the terminal is on screen |
+| `size-inc` | `as` | `['<Control>Down']` | Keybinding that grows the focused terminal by 5 percent, the arrow following the edge a top drop grows towards; registered only while the terminal is on screen |
+| `size-dec` | `as` | `['<Control>Up']` | Keybinding that shrinks the focused terminal by 5 percent, back the way it came; registered only while the terminal is on screen |
 | `toggle-maximize` | `as` | `[]` | Keybinding that fills the work area with the focused terminal and puts it back |
 | `maximize` | `b` | `false` | Fills the work area, leaving `size` and `span` untouched |
 | `position` | `s` | `'config'` | Edge to drop from: `config`, `top`, `bottom`, `left`, `right` or `center` |
@@ -29,6 +29,7 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `opacity` | `d` | `0.95` | Background opacity, 0.1 to 1.0, when the override is on |
 | `theme` | `s` | `''` | Ghostty theme for the quick terminal, a name from `ghostty +list-themes`; empty keeps the configured one |
 | `theme-dark` | `s` | `''` | Ghostty theme while the system asks for dark; set with `theme` it becomes `light:a,dark:b` |
+| `tab-overview-shortcut` | `s` | `'ctrl+shift+d'` | Ghostty keybind that opens the native tab overview, written only to the file the quick terminal reads; empty writes nothing |
 | `window-theme` | `s` | `'config'` | Window theme: `config`, `auto`, `system`, `light`, `dark` or `ghostty` |
 | `font-size` | `i` | `0` | Font size in points, up to 72; `0` takes it from the Ghostty config |
 | `padding` | `i` | `-1` | Window padding in pixels on both axes, up to 200; `-1` takes it from the Ghostty config |
