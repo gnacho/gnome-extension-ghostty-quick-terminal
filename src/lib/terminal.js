@@ -17,6 +17,7 @@ import {
     sameRect,
     sizePercentFromPointer,
     sizePercentFromRect,
+    stepPercent,
     targetRect,
 } from './geometry.js';
 import {DEFAULT_CONFIG} from './ghosttyConfig.js';
@@ -136,6 +137,17 @@ export class QuickTerminal {
     // Re-applies placement after the size setting changed.
     replace() {
         this._place();
+    }
+
+    // Keyboard resize. It only acts on a focused terminal, so the binding
+    // leaves the size alone while the drop-down is hidden or in the back.
+    adjustSize(delta) {
+        if (!this._window || this._state !== 'visible' || !this._window.has_focus())
+            return;
+        const current = this._settings.get_int('size');
+        const percent = stepPercent(current, delta);
+        if (percent !== current)
+            this._settings.set_int('size', percent);
     }
 
     // Adopts a client launched earlier, for instance before a screen lock.

@@ -7,6 +7,7 @@ import {
     sameRect,
     sizePercentFromPointer,
     sizePercentFromRect,
+    stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
 import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
@@ -67,6 +68,13 @@ eq(sizePercentFromPointer(wa, 'top', 100, 999), 100, 'pointer percent clamps hig
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 1280, height: 384}, 'top'), 50, 'rect percent top');
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 320, height: 768}, 'left'), 25, 'rect percent left');
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 1280, height: 10}, 'top'), 10, 'rect percent clamps low');
+
+eq(stepPercent(40, 5), 45, 'one step up');
+eq(stepPercent(40, -5), 35, 'one step down');
+eq(stepPercent(98, 5), 100, 'stepping up stops at the top');
+eq(stepPercent(12, -5), 10, 'stepping down stops at the bottom');
+eq(stepPercent(100, 5), 100, 'already at the top');
+eq(stepPercent(10, -5), 10, 'already at the bottom');
 
 const screens = {
     screen: 'primary',

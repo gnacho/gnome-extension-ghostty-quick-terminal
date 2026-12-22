@@ -19,20 +19,30 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     }
 
     _shortcutGroup(window, settings) {
-        const group = new Adw.PreferencesGroup({title: 'Shortcut'});
-        const row = new Adw.ActionRow({
-            title: 'Toggle the terminal',
-            subtitle: 'Shows, focuses or hides the quick terminal',
-            activatable: true,
+        const group = new Adw.PreferencesGroup({
+            title: 'Shortcuts',
+            description: 'A shortcut set here is taken by the shell, so pick ' +
+                'combinations no application needs. The resize shortcuts only ' +
+                'act while the terminal is focused.',
         });
-        const label = new Gtk.ShortcutLabel({disabled_text: 'Not set', valign: Gtk.Align.CENTER});
-        const sync = () => label.set_accelerator(settings.get_strv('toggle')[0] ?? '');
-        sync();
-        settings.connect('changed::toggle', sync);
-        row.add_suffix(label);
-        row.connect('activated', () => this._captureShortcut(window, settings));
-        group.add(row);
+        group.add(this._shortcutRow(window, settings, 'toggle',
+            'Toggle the terminal', 'Shows, focuses or hides the quick terminal'));
+        group.add(this._shortcutRow(window, settings, 'size-inc',
+            'Grow the terminal', 'Adds 5 percent along the drop axis'));
+        group.add(this._shortcutRow(window, settings, 'size-dec',
+            'Shrink the terminal', 'Removes 5 percent along the drop axis'));
         return group;
+    }
+
+    _shortcutRow(window, settings, key, title, subtitle) {
+        const row = new Adw.ActionRow({title, subtitle, activatable: true});
+        const label = new Gtk.ShortcutLabel({disabled_text: 'Not set', valign: Gtk.Align.CENTER});
+        const sync = () => label.set_accelerator(settings.get_strv(key)[0] ?? '');
+        sync();
+        settings.connect(`changed::${key}`, sync);
+        row.add_suffix(label);
+        row.connect('activated', () => this._captureShortcut(window, settings, key));
+        return row;
     }
 
     _terminalGroup(settings) {
@@ -115,7 +125,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return group;
     }
 
-    _captureShortcut(parent, settings) {
+    _captureShortcut(parent, settings, key) {
         const dialog = new Adw.Dialog({title: 'Set shortcut', content_width: 360});
         const box = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
@@ -137,13 +147,13 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
                 return Gdk.EVENT_STOP;
             }
             if (keyval === Gdk.KEY_BackSpace) {
-                settings.set_strv('toggle', []);
+                settings.set_strv(key, []);
                 dialog.close();
                 return Gdk.EVENT_STOP;
             }
             if (!Gtk.accelerator_valid(keyval, mask))
                 return Gdk.EVENT_PROPAGATE;
-            settings.set_strv('toggle', [Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask)]);
+            settings.set_strv(key, [Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask)]);
             dialog.close();
             return Gdk.EVENT_STOP;
         });

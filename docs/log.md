@@ -81,3 +81,5 @@ elsewhere.
 - Documented the Monitor setting on the configuration guide and the settings
   reference: the terminal can now follow the focused window or stay on one
   output named by connector, beyond what `quick-terminal-screen` covers.
+- Documented the grow and shrink shortcuts, including why they ship unset:
+  a bound combination stops reaching applications.

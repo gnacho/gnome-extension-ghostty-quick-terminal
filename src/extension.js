@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {DBusApi} from './lib/dbus.js';
+import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
 import {QuickTerminal} from './lib/terminal.js';
 
@@ -34,6 +35,13 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
             () => this._terminal.toggle());
+        // Autorepeat is wanted here: holding the key resizes continuously.
+        Main.wm.addKeybinding('size-inc', this._settings,
+            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            () => this._terminal.adjustSize(SIZE_STEP));
+        Main.wm.addKeybinding('size-dec', this._settings,
+            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            () => this._terminal.adjustSize(-SIZE_STEP));
         this._sizeChangedId = this._settings.connect('changed::size',
             () => this._terminal.replace());
         this._monitorChangedId = this._settings.connect('changed::monitor',
@@ -53,6 +61,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._dbus.destroy();
         this._dbus = null;
         Main.wm.removeKeybinding('toggle');
+        Main.wm.removeKeybinding('size-inc');
+        Main.wm.removeKeybinding('size-dec');
         this._settings.disconnect(this._sizeChangedId);
         this._settings.disconnect(this._monitorChangedId);
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});

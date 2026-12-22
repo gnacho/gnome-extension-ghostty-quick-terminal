@@ -7,6 +7,16 @@
       <summary>Toggle shortcut</summary>
       <description>Shows, focuses or hides the quick terminal.</description>
     </key>
+    <key name="size-inc" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Grow shortcut</summary>
+      <description>Keybinding that grows the focused terminal along its drop axis. Unset by default because the shell takes the combination for itself while it is set.</description>
+    </key>
+    <key name="size-dec" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Shrink shortcut</summary>
+      <description>Keybinding that shrinks the focused terminal along its drop axis. Unset by default because the shell takes the combination for itself while it is set.</description>
+    </key>
     <key name="size" type="i">
       <range min="10" max="100"/>
       <default>40</default>

@@ -3,6 +3,10 @@
 export const POSITIONS = ['top', 'bottom', 'left', 'right', 'center'];
 export const HANDLE_THICKNESS = 8;
 
+// Percentage points one keyboard resize step moves, matching the step of
+// the size control in the preferences.
+export const SIZE_STEP = 5;
+
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
 }
@@ -12,6 +16,12 @@ function clampPercent(percent) {
     if (!Number.isFinite(n))
         return 40;
     return Math.min(100, Math.max(10, Math.round(n)));
+}
+
+// Size percentage moved by `delta` points, clamped to the 10..100 range so
+// repeated steps stop at the ends instead of wrapping.
+export function stepPercent(percent, delta) {
+    return clampPercent(Number(percent) + delta);
 }
 
 // Percent of the work area along the drop axis, clamped to 10..100 and
