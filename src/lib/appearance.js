@@ -43,7 +43,9 @@ function clampOpacity(value) {
 // child of a box, while the dropdown that opens the splits is a child of
 // `splitbutton`, so `box > menubutton` takes the first and leaves the
 // second. Nothing here hides a node outright, because GTK CSS has no
-// `display`: opacity with every size collapsed is as far as it goes.
+// `display`: opacity with every size collapsed is as far as it goes. The
+// icon size is 1px rather than 0, because GTK looks an icon up by size and
+// asserts on a size of zero, which it reports as two CRITICALs per reload.
 const WINDOW_CONTROLS_CSS = `tabbar windowcontrols {
   opacity: 0;
   min-width: 0;
@@ -56,7 +58,7 @@ tabbar windowcontrols button {
   padding: 0;
   margin: 0;
   border: 0;
-  -gtk-icon-size: 0;
+  -gtk-icon-size: 1px;
 }`;
 
 const MAIN_MENU_CSS = `tabbar box > menubutton {
@@ -71,7 +73,7 @@ tabbar box > menubutton > button {
   padding: 0;
   margin: 0;
   border: 0;
-  -gtk-icon-size: 0;
+  -gtk-icon-size: 1px;
 }`;
 
 // Empty means there is nothing to hide and so no file to write, which is
