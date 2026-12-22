@@ -812,8 +812,14 @@ step 'the position override beats the Ghostty config and gives it back'
 # not kept in the tree, so a bundle without it is the failure to catch.
 mo=$sandbox/data/gnome-shell/extensions/$uuid/locale/es/LC_MESSAGES/ghostty-quick-terminal.mo
 [[ -s "$mo" ]] || fail "the Spanish catalogue is not in the installed bundle"
-msgunfmt "$mo" | grep -q '^msgid "Preferences"' \
-  || fail 'the installed catalogue does not carry the menu strings'
+# Read into a variable rather than piped into grep. Under `pipefail` a
+# `grep -q` closes the pipe on its first match, the writer dies of SIGPIPE,
+# and the 141 comes back as the exit status of the whole pipeline: the step
+# then fails on a catalogue that is perfectly fine, and only sometimes,
+# depending on whether the writer finished first. 28 failures in 40 tries.
+catalogue=$(msgunfmt "$mo")
+grep -q '^msgid "Preferences"' <<<"$catalogue" \
+  || fail "the installed catalogue does not carry the menu strings: $(grep -c '^msgid' <<<"$catalogue") messages"
 step 'the Spanish catalogue is installed and compiled'
 
 # Ghostty binds ctrl+enter to toggle_fullscreen and ctrl+shift+n to
@@ -937,8 +943,12 @@ left=$(ev 'JSON.stringify(global.get_window_actors().map(a=>a.meta_window.get_gt
 [[ "$left" != *GhosttyQuickTerminal* ]] || fail "window survived disable: $left"
 step 'disable ended the terminal'
 
-if grep -A3 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" | grep -qE "$uuid|GhosttyQuickTerminal"; then
-  grep -A8 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" | grep -B2 -A6 -E "$uuid|GhosttyQuickTerminal" >&2
+# Same reason as the catalogue step, and this one mattered more: a SIGPIPE
+# here comes back as a false `if`, so a session full of extension errors
+# would have gone through as a clean one.
+errors=$(grep -A3 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" || true)
+if grep -qE "$uuid|GhosttyQuickTerminal" <<<"$errors"; then
+  grep -B2 -A6 -E "$uuid|GhosttyQuickTerminal" <<<"$errors" >&2
   fail 'shell log has errors from the extension'
 fi
 step 'no extension errors in the shell log'
