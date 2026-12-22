@@ -187,13 +187,15 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
         const values = ['hidden', 'bottom'];
         const tabBar = new Adw.ComboRow({
-            title: 'Tab bar',
-            subtitle: 'Ghostty draws top tabs in the title bar, which a drop-down has not',
-            model: Gtk.StringList.new(['Hidden', 'At the bottom']),
-            selected: Math.max(0, values.indexOf(settings.get_string('tab-bar'))),
+            title: _('Tab bar'),
+            subtitle: _('Left and right are missing because Ghostty has no such thing'),
+            model: Gtk.StringList.new([
+                _('From the Ghostty config'), _('Hidden'), _('At the top'), _('At the bottom'),
+            ]),
+            selected: Math.max(0, TAB_BARS.indexOf(settings.get_string('tab-bar'))),
         });
         tabBar.connect('notify::selected',
-            () => settings.set_string('tab-bar', values[tabBar.selected]));
+            () => settings.set_string('tab-bar', TAB_BARS[tabBar.selected]));
         group.add(tabBar);
 
         const always = new Adw.SwitchRow({
@@ -209,6 +211,14 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(opacity);
 
         const fontSize = Adw.SpinRow.new_with_range(0, 72, 1);
+        settings.bind('tab-bar-always', always, 'active', Gio.SettingsBindFlags.DEFAULT);
+        const syncAlways = () => {
+            always.sensitive = ['top', 'bottom'].includes(settings.get_string('tab-bar'));
+        };
+        syncAlways();
+        settings.connect('changed::tab-bar', syncAlways);
+        group.add(always);
+
         fontSize.title = _('Font size');
         fontSize.subtitle = _('Points; 0 takes the size from the Ghostty config');
         settings.bind('font-size', fontSize, 'value', Gio.SettingsBindFlags.DEFAULT);

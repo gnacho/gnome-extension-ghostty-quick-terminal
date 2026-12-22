@@ -156,11 +156,20 @@ eq(resolveMonitor('DP-1', {screen: 'primary', primary: 0, pointer: 0, focused: 0
 const lines = settings => appearanceConfig(settings).trim().split('\n')
     .filter(line => !line.startsWith('#'));
 
-eq(lines(), ['gtk-tabs-location = top', 'window-show-tab-bar = auto'],
-    'the default appearance is Ghostty\'s own');
+eq(lines(), [], 'by default the file says nothing about the tab bar');
 eq(lines({tabBar: 'bottom'}),
-    ['gtk-tabs-location = bottom', 'window-show-tab-bar = always'], 'tab bar at the bottom');
-eq(lines({tabBar: 'hidden'}), lines(), 'a hidden tab bar is the default');
+    ['gtk-tabs-location = bottom', 'window-show-tab-bar = auto'], 'tab bar at the bottom');
+eq(lines({tabBar: 'top'}),
+    ['gtk-tabs-location = top', 'window-show-tab-bar = auto'], 'tab bar at the top');
+eq(lines({tabBar: 'top', tabBarAlways: true}),
+    ['gtk-tabs-location = top', 'window-show-tab-bar = always'],
+    'a single tab keeps the bar when asked');
+eq(lines({tabBar: 'hidden'}), ['window-show-tab-bar = never'],
+    'hidden is about showing the bar, not about where it sits');
+eq(lines({tabBar: 'hidden', tabBarAlways: true}), ['window-show-tab-bar = never'],
+    'a hidden bar ignores the single tab switch');
+eq(lines({tabBar: 'config', tabBarAlways: true}), [],
+    'the Ghostty config keeps both tab bar settings');
 eq(lines({opacity: 0.9}).at(-1), 'background-opacity = 0.9', 'opacity is written');
 eq(lines({opacity: 0}).at(-1), 'background-opacity = 0.1', 'opacity clamps to visible');
 eq(lines({opacity: 4}).at(-1), 'background-opacity = 1', 'opacity clamps to opaque');
@@ -168,10 +177,56 @@ eq(lines({opacity: 0.8333}).at(-1), 'background-opacity = 0.83', 'opacity rounds
 eq(lines({opacity: 'x'}).at(-1), 'background-opacity = 1', 'garbage opacity falls back to opaque');
 eq(lines({theme: 'Catppuccin Mocha'}).at(-1), 'theme = Catppuccin Mocha', 'theme is written');
 eq(lines({theme: '   '}), lines(), 'a blank theme is left out');
-eq(lines({tabBar: 'bottom', opacity: 0.95, theme: 'nord'}),
+eq(lines({tabBar: 'bottom', tabBarAlways: true, opacity: 0.95, theme: 'nord'}),
     ['gtk-tabs-location = bottom', 'window-show-tab-bar = always',
         'background-opacity = 0.95', 'theme = nord'],
     'every appearance key at once');
+// The rest of the Ghostty settings the preferences mirror. Every one of them
+// has a value that writes nothing, which is what keeps the Ghostty config the
+// source of truth for anyone who never opens the dialog.
+eq(lines({theme: 'nord', themeDark: 'Rose Pine'}),
+    ['theme = light:nord,dark:Rose Pine'], 'a theme each way follows the system');
+eq(lines({themeDark: 'Rose Pine'}), ['theme = Rose Pine'],
+    'a dark theme on its own is just a theme');
+eq(lines({theme: 'nord', themeDark: '  '}), ['theme = nord'],
+    'a blank dark theme is no dark theme');
+eq(lines({windowTheme: 'system'}), ['window-theme = system'], 'the window theme is written');
+eq(lines({windowTheme: 'nonsense'}), [], 'a window theme Ghostty has not is left out');
+eq(lines({fontSize: 13}), ['font-size = 13'], 'the font size is written');
+eq(lines({fontSize: 0}), [], 'no font size means the Ghostty config decides');
+eq(lines({fontSize: 500}), ['font-size = 72'], 'the font size is capped');
+eq(lines({fontSize: 'big'}), [], 'a font size that is not a number is left out');
+eq(lines({padding: 8}), ['window-padding-x = 8', 'window-padding-y = 8'],
+    'padding is written on both axes');
+eq(lines({padding: 0}), ['window-padding-x = 0', 'window-padding-y = 0'],
+    'no padding at all is a padding');
+eq(lines({padding: -1}), [], 'minus one padding means the Ghostty config decides');
+eq(lines({cursorStyle: 'bar'}), ['cursor-style = bar'], 'the cursor style is written');
+eq(lines({cursorStyle: 'wedge'}), [], 'a cursor style Ghostty has not is left out');
+eq(lines({cursorBlink: 'on'}), ['cursor-style-blink = true'], 'cursor blink on');
+eq(lines({cursorBlink: 'off'}), ['cursor-style-blink = false'], 'cursor blink off');
+eq(lines({cursorBlink: 'config'}), [], 'cursor blink left to the Ghostty config');
+eq(lines({confirmClose: 'off'}), ['confirm-close-surface = false'], 'closing without asking');
+eq(lines({confirmClose: 'config'}), [], 'closing left to the Ghostty config');
+
+// The three settings that never reach Ghostty, because they describe the
+// window the shell draws rather than the terminal inside it.
+const fromGhostty = Object.freeze({position: 'left', autohide: true, animationMs: 150, screen: 'pointer'});
+eq(applyOverrides(fromGhostty), fromGhostty, 'no override leaves the Ghostty config alone');
+eq(applyOverrides(fromGhostty, {position: 'bottom'}).position, 'bottom', 'the position is overridden');
+eq(applyOverrides(fromGhostty, {position: 'sideways'}).position, 'left',
+    'a position that is not one falls back to the Ghostty config');
+eq(applyOverrides(fromGhostty, {autohide: 'off'}).autohide, false, 'autohide turned off');
+eq(applyOverrides(fromGhostty, {autohide: 'on'}).autohide, true, 'autohide turned on');
+eq(applyOverrides({...fromGhostty, autohide: false}, {autohide: 'config'}).autohide, false,
+    'autohide left to the Ghostty config');
+eq(applyOverrides(fromGhostty, {animationMs: 0}).animationMs, 0, 'no animation is an animation');
+eq(applyOverrides(fromGhostty, {animationMs: -1}).animationMs, 150,
+    'minus one animation means the Ghostty config decides');
+eq(applyOverrides(fromGhostty, {animationMs: 9000}).animationMs, 2000, 'the animation is capped');
+eq(applyOverrides(fromGhostty, {position: 'top'}).screen, 'pointer',
+    'overriding one setting leaves the others as Ghostty reported them');
+
 eq(appearanceConfig().startsWith('#'), true, 'the file says who writes it');
 eq(appearanceConfig().endsWith('\n'), true, 'the file ends in a newline');
 

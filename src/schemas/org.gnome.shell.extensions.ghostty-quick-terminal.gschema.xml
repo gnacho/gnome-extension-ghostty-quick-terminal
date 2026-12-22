@@ -56,12 +56,19 @@
     </key>
     <key name="tab-bar" type="s">
       <choices>
+        <choice value="config"/>
         <choice value="hidden"/>
+        <choice value="top"/>
         <choice value="bottom"/>
       </choices>
       <default>'hidden'</default>
       <summary>Tab bar</summary>
-      <description>Shows Ghostty's tab bar at the bottom of the quick terminal. Top tabs are not offered: Ghostty draws them in the title bar, which a drop-down window does not have.</description>
+      <description>Where Ghostty draws the tab bar of the quick terminal. Left and right are not offered because Ghostty does not have them. Hidden leaves the tabs reachable through the tab overview and the keyboard only.</description>
+    </key>
+    <key name="tab-bar-always" type="b">
+      <default>false</default>
+      <summary>Tab bar with a single tab</summary>
+      <description>Keeps the tab bar on screen with only one tab open. Off shows it as soon as there are two.</description>
     </key>
     <key name="override-opacity" type="b">
       <default>false</default>
@@ -73,6 +80,97 @@
       <default>0.95</default>
       <summary>Background opacity</summary>
       <description>Background opacity of the quick terminal when the override is on.</description>
+    </key>
+    <key name="position" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="top"/>
+        <choice value="bottom"/>
+        <choice value="left"/>
+        <choice value="right"/>
+        <choice value="center"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Position</summary>
+      <description>Edge the terminal drops from. The default takes quick-terminal-position from the Ghostty config.</description>
+    </key>
+    <key name="autohide" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Hide when it loses focus</summary>
+      <description>Hides the terminal as soon as another window takes the keyboard. The default takes quick-terminal-autohide from the Ghostty config.</description>
+    </key>
+    <key name="animation" type="i">
+      <range min="-1" max="2000"/>
+      <default>-1</default>
+      <summary>Animation duration</summary>
+      <description>Milliseconds the terminal takes to slide in and out. Zero drops it instantly and -1 takes quick-terminal-animation-duration from the Ghostty config.</description>
+    </key>
+    <key name="theme-dark" type="s">
+      <default>''</default>
+      <summary>Dark theme</summary>
+      <description>Ghostty theme used while the system asks for dark. Set along with the light one it becomes Ghostty's light:a,dark:b, so the terminal follows the system preference; empty uses the other one for both.</description>
+    </key>
+    <key name="window-theme" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="auto"/>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+        <choice value="ghostty"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Window theme</summary>
+      <description>Which theme the window chrome follows. The default takes window-theme from the Ghostty config.</description>
+    </key>
+    <key name="font-size" type="i">
+      <range min="0" max="72"/>
+      <default>0</default>
+      <summary>Font size</summary>
+      <description>Point size of the terminal font. Zero takes font-size from the Ghostty config.</description>
+    </key>
+    <key name="padding" type="i">
+      <range min="-1" max="200"/>
+      <default>-1</default>
+      <summary>Window padding</summary>
+      <description>Pixels between the text and the window edge, on both axes. Minus one takes window-padding-x and window-padding-y from the Ghostty config.</description>
+    </key>
+    <key name="cursor-style" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="block"/>
+        <choice value="bar"/>
+        <choice value="underline"/>
+        <choice value="block_hollow"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Cursor style</summary>
+      <description>Shape of the cursor. The default takes cursor-style from the Ghostty config.</description>
+    </key>
+    <key name="cursor-blink" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Cursor blink</summary>
+      <description>Whether the cursor blinks. The default leaves it to the Ghostty config and to whatever is running in the terminal.</description>
+    </key>
+    <key name="confirm-close" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Confirm before closing</summary>
+      <description>Asks before closing a tab or split with something still running in it. The default takes confirm-close-surface from the Ghostty config.</description>
     </key>
     <key name="theme" type="s">
       <default>''</default>

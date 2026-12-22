@@ -539,8 +539,10 @@ step 'the resize shortcuts step the size only while focused'
 # while the command line stays as it was started with.
 appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
 [[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
-grep -q '^gtk-tabs-location = top' "$appearance_conf" \
-  || fail "the default appearance file is not Ghostty's own: $(cat "$appearance_conf")"
+# Nothing but comments and blank lines: every appearance key defaults to
+# leaving the Ghostty config alone, so the file it writes says nothing.
+! grep -qvE '^(#|$)' "$appearance_conf" \
+  || fail "the default appearance file says something: $(cat "$appearance_conf")"
 
 # A dark theme and then a light one, on the terminal that is already open.
 ext_call Show >/dev/null
@@ -571,7 +573,10 @@ python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wr
 import sys
 lines = [l for l in sys.argv[1].split('\n') if l and not l.startswith('#')]
 for key in ('gtk-tabs-location = bottom', 'window-show-tab-bar = always',
-            'background-opacity = 0.8', 'theme = Builtin Light'):
+            'background-opacity = 0.8', 'theme = light:Builtin Light,dark:Builtin Dark',
+            'window-theme = dark', 'font-size = 13', 'window-padding-x = 8',
+            'window-padding-y = 8', 'cursor-style = bar',
+            'cursor-style-blink = false', 'confirm-close-surface = false'):
     assert key in lines, (key, lines)
 print('headless: every appearance setting is in the file')
 PY_FILE
@@ -595,10 +600,11 @@ assert files[0] == f'--config-file=?{sys.argv[2]}', files
 assert files[1].endswith('quick-terminal.conf'), files
 print('headless: appearance file first, pinned file last')
 PY_FLAGS
-ext_settings reset tab-bar
-ext_settings reset override-opacity
-ext_settings reset opacity
-ext_settings reset theme
+ext_settings set tab-bar-always true
+for key in tab-bar tab-bar-always override-opacity opacity theme theme-dark \
+  window-theme font-size padding cursor-style cursor-blink confirm-close; do
+  ext_settings reset "$key"
+done
 step 'appearance reaches Ghostty as its own config file'
 
 # A monitor setting naming an output that is not connected falls back to the

@@ -20,7 +20,16 @@ let parked = null;
 
 // Settings written into the appearance file, each of which has to reach a
 // terminal that is already open.
-const APPEARANCE_KEYS = ['tab-bar', 'override-opacity', 'opacity', 'theme'];
+const APPEARANCE_KEYS = [
+    'tab-bar', 'tab-bar-always', 'override-opacity', 'opacity', 'theme',
+    'theme-dark', 'window-theme', 'font-size', 'padding', 'cursor-style',
+    'cursor-blink', 'confirm-close',
+];
+
+// Settings that describe the window the shell draws rather than the terminal
+// Ghostty draws, so they never reach the config file: they override what was
+// read from Ghostty's own.
+const OVERRIDE_KEYS = ['position', 'autohide', 'animation'];
 
 export default class GhosttyQuickTerminalExtension extends Extension {
     enable() {
@@ -135,6 +144,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 ? this._settings.get_double('opacity')
                 : null,
             theme: this._settings.get_string('theme'),
+            tabBarAlways: this._settings.get_boolean('tab-bar-always'),
         });
         try {
             file.get_parent().make_directory_with_parents(null);

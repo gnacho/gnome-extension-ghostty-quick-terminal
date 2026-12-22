@@ -1,9 +1,17 @@
 // Ghostty configuration for the look of the drop-down window. No GNOME
 // imports, unit tested.
 
-// Ghostty draws top tabs inside the title bar, which a drop-down does not
-// have, so the bar is either hidden or at the bottom of the window.
-export const TAB_BARS = ['hidden', 'bottom'];
+// Where Ghostty can put the tab bar. Left and right are missing because
+// Ghostty has no such thing: `gtk-tabs-location` takes top, bottom and
+// hidden. `config` writes nothing at all and leaves the Ghostty config to
+// say, which is the default.
+export const TAB_BARS = ['config', 'hidden', 'top', 'bottom'];
+
+// Ghostty's own vocabulary, with `config` added in front to mean the file
+// says nothing and the user's own config decides.
+export const CURSOR_STYLES = ['config', 'block', 'bar', 'underline', 'block_hollow'];
+export const WINDOW_THEMES = ['config', 'auto', 'system', 'light', 'dark', 'ghostty'];
+export const TRISTATE = ['config', 'on', 'off'];
 
 const MIN_OPACITY = 0.1;
 
@@ -22,21 +30,65 @@ function clampOpacity(value) {
 // config, which therefore still loses.
 // An `opacity` of null and an empty `theme` keep whatever the user
 // configured.
-export function appearanceConfig({tabBar = 'hidden', opacity = null, theme = ''} = {}) {
+// A theme for each system preference rather than one for both, which is
+// Ghostty's own `light:a,dark:b` syntax. One name on its own stays one name.
+function themeLine(theme, themeDark) {
+    const light = theme.trim();
+    const dark = themeDark.trim();
+    if (light !== '' && dark !== '')
+        return `theme = light:${light},dark:${dark}`;
+    const name = light !== '' ? light : dark;
+    return name === '' ? null : `theme = ${name}`;
+}
+
+function clampInt(value, max) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n) || n < 0)
+        return null;
+    return Math.min(max, n);
+}
+
+export function appearanceConfig({
+    tabBar = 'config', tabBarAlways = false, opacity = null, theme = '',
+    themeDark = '', fontSize = 0, padding = -1, cursorStyle = 'config',
+    cursorBlink = 'config', confirmClose = 'config', windowTheme = 'config',
+} = {}) {
     const lines = [
         '# Written by the Ghostty quick terminal extension on every change.',
         '# Edits here are lost: these are the appearance settings in its',
         '# preferences, and your own quick-terminal.conf overrides them.',
     ];
-    // Ghostty draws top tabs in the title bar a drop-down has not, so the
-    // only placement worth offering is the bottom. Saying it either way
-    // keeps a reload from leaving the previous value in place.
-    lines.push(`gtk-tabs-location = ${tabBar === 'bottom' ? 'bottom' : 'top'}`);
-    lines.push(`window-show-tab-bar = ${tabBar === 'bottom' ? 'always' : 'auto'}`);
+    // Hidden is about whether the bar shows at all, which is a different
+    // Ghostty setting from where it sits, and `config` writes neither so
+    // the Ghostty config keeps both.
+    if (tabBar === 'hidden') {
+        lines.push('window-show-tab-bar = never');
+    } else if (tabBar === 'top' || tabBar === 'bottom') {
+        lines.push(`gtk-tabs-location = ${tabBar}`);
+        lines.push(`window-show-tab-bar = ${tabBarAlways ? 'always' : 'auto'}`);
+    }
     if (opacity !== null)
         lines.push(`background-opacity = ${clampOpacity(opacity)}`);
-    const name = theme.trim();
-    if (name !== '')
-        lines.push(`theme = ${name}`);
+    const themed = themeLine(theme, themeDark);
+    if (themed !== null)
+        lines.push(themed);
+    if (windowTheme !== 'config' && WINDOW_THEMES.includes(windowTheme))
+        lines.push(`window-theme = ${windowTheme}`);
+    // Zero font size and negative padding are not sizes anyone wants, which
+    // is what makes them usable as "the config decides".
+    const size = clampInt(fontSize, MAX_FONT_SIZE);
+    if (size !== null && size > 0)
+        lines.push(`font-size = ${size}`);
+    const pad = clampInt(padding, MAX_PADDING);
+    if (pad !== null) {
+        lines.push(`window-padding-x = ${pad}`);
+        lines.push(`window-padding-y = ${pad}`);
+    }
+    if (cursorStyle !== 'config' && CURSOR_STYLES.includes(cursorStyle))
+        lines.push(`cursor-style = ${cursorStyle}`);
+    if (TRISTATE.includes(cursorBlink) && cursorBlink !== 'config')
+        lines.push(`cursor-style-blink = ${cursorBlink === 'on'}`);
+    if (TRISTATE.includes(confirmClose) && confirmClose !== 'config')
+        lines.push(`confirm-close-surface = ${confirmClose === 'on'}`);
     return `${lines.join('\n')}\n`;
 }
