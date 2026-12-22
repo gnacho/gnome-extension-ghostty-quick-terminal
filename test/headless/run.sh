@@ -754,20 +754,22 @@ step 'the window says where its actions are and has the ones the menu offers'
 ext_call Hide >/dev/null
 sleep 2
 ext_settings set size 40
-press_ctrl Up
+press_ctrl Down
 [[ "$(ext_settings get size)" == "40" ]] \
   || fail "the shortcut resized a hidden terminal: $(ext_settings get size)"
 ext_call Show >/dev/null
 sleep 3
-press_ctrl Up
+# The harness drops from the top, so down is the way the free edge travels
+# and therefore the way the terminal grows.
+press_ctrl Down
 grown=$(ext_settings get size)
 [[ "$grown" == "45" ]] || fail "the shortcut did not grow a visible terminal: $grown"
-press_ctrl Down
+press_ctrl Up
 [[ "$(ext_settings get size)" == "40" ]] \
   || fail "the shortcut did not shrink it back: $(ext_settings get size)"
 ext_call Hide >/dev/null
 sleep 2
-press_ctrl Up
+press_ctrl Down
 [[ "$(ext_settings get size)" == "40" ]] \
   || fail "the shortcut was not handed back on hide: $(ext_settings get size)"
 ext_call Show >/dev/null

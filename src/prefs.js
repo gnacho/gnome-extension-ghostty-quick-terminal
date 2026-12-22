@@ -38,9 +38,9 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(this._shortcutRow(window, settings, 'toggle',
             _('Toggle the terminal'), _('Shows, focuses or hides the quick terminal')));
         group.add(this._shortcutRow(window, settings, 'size-inc',
-            _('Grow the terminal'), _('Adds 5 percent along the drop axis')));
+            _('Grow the terminal'), _('Adds 5 percent along the drop axis. The arrow follows the edge: dropping from the top, down grows')));
         group.add(this._shortcutRow(window, settings, 'size-dec',
-            _('Shrink the terminal'), _('Removes 5 percent along the drop axis')));
+            _('Shrink the terminal'), _('Removes 5 percent along the drop axis. Swap the two if the terminal drops from the bottom')));
         group.add(this._shortcutRow(window, settings, 'toggle-maximize',
             _('Maximize the terminal'), _('Fills the work area and puts it back, size and span kept')));
         return group;
