@@ -87,6 +87,14 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- The harness opens the preferences for real, which took learning how GNOME
+  hosts them: `org.gnome.Shell.Extensions` is a bus-activated `gjs` service
+  that calls `Adw.init()` and builds an `Adw.PreferencesWindow` with no
+  GtkApplication behind it, so the window carries no application id and has
+  to be matched by title. The harness starts that service itself to keep its
+  log, where `Failed to open preferences` is reported, and checks the window
+  shows the rows rather than the error page a throwing `fillPreferencesWindow`
+  would leave.
 - Setting a shortcut now says when the combination is already taken, naming
   the action that holds it, and offers to take it over rather than doing so
   quietly. The scan reads the window manager, shell, Mutter and media-keys

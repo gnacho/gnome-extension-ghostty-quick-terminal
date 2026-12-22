@@ -91,8 +91,16 @@ step 'shell is up'
 python3 "$root/test/headless/virtual-keyboard.py" > "$sandbox/keyboard.log" 2>&1 &
 keyboard_pid=$!
 trap 'kill $keyboard_pid $shell_pid 2>/dev/null; wait $keyboard_pid $shell_pid 2>/dev/null' EXIT
-sleep 2
-grep -q 'virtual keyboard ready' "$sandbox/keyboard.log" || fail 'virtual keyboard did not come up (see build/headless/keyboard.log)'
+# Starting a RemoteDesktop session is not instant, and how long it takes
+# depends on what else the machine is doing, so this waits instead of
+# assuming a couple of seconds are enough.
+for _ in $(seq 20); do
+  sleep 1
+  kill -0 $keyboard_pid 2>/dev/null || break
+  grep -q 'virtual keyboard ready' "$sandbox/keyboard.log" && break
+done
+grep -q 'virtual keyboard ready' < "$sandbox/keyboard.log" \
+  || fail 'virtual keyboard did not come up (see build/headless/keyboard.log)'
 step 'virtual keyboard attached'
 
 gnome-extensions enable "$uuid"
@@ -573,6 +581,55 @@ for value in focused primary pointer; do
 done
 ext_settings reset monitor
 step 'the monitor setting resolves and falls back'
+
+# The preferences run in their own process, so a broken import or a widget
+# API that is not there only shows up when they are opened for real. The
+# host is normally activated by the bus; starting it here keeps its log,
+# where a failed load is reported, out of the terminal.
+gjs -m /usr/share/gnome-shell/org.gnome.Shell.Extensions > "$sandbox/prefs.log" 2>&1 &
+prefs_pid=$!
+trap 'kill $prefs_pid $keyboard_pid $shell_pid 2>/dev/null; wait $prefs_pid $keyboard_pid $shell_pid 2>/dev/null' EXIT
+for _ in $(seq 15); do
+  sleep 1
+  owner=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner org.gnome.Shell.Extensions 2>/dev/null || true)
+  if [[ "$owner" == *true* ]]; then
+    break
+  fi
+done
+gdbus call --session --dest org.gnome.Shell.Extensions \
+  --object-path /org/gnome/Shell/Extensions \
+  --method org.gnome.Shell.Extensions.OpenExtensionPrefs "$uuid" '' '{}' >/dev/null
+# The dialog is an Adw.PreferencesWindow with no GtkApplication behind it,
+# so there is no application id to match on: the title is the extension name.
+prefs_name=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' \
+  "$sandbox/data/gnome-shell/extensions/$uuid/metadata.json")
+prefs_window='[]'
+for _ in $(seq 20); do
+  sleep 1
+  prefs_window=$(ev "JSON.stringify(global.get_window_actors().map(a=>a.meta_window).map(w=>w.get_title()).filter(t=>t===\"$prefs_name\"))")
+  [[ "$prefs_window" == '[]' ]] || break
+done
+if [[ "$prefs_window" == '[]' ]]; then
+  ev 'JSON.stringify(global.get_window_actors().map(a=>a.meta_window).map(w=>[w.get_title(),w.get_gtk_application_id(),w.get_wm_class()]))' >&2 || true
+  sed -n '1,30p' "$sandbox/prefs.log" >&2
+  fail 'the preferences window never appeared'
+fi
+# A dialog that throws while building still opens, showing an error page
+# instead of the rows, and says so in the log.
+if grep -q 'Failed to open preferences' "$sandbox/prefs.log"; then
+  fail "the preferences failed to load: $(grep -m1 -A4 'Failed to open preferences' "$sandbox/prefs.log")"
+fi
+# Reaching the rows means the conflict scan over the GSettings schemas ran:
+# the shortcut rows are built with it.
+if grep -qE 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log"; then
+  fail "the preferences logged an error: $(grep -m1 -E 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log")"
+fi
+kill $prefs_pid 2>/dev/null
+wait $prefs_pid 2>/dev/null || true
+trap 'kill $keyboard_pid $shell_pid 2>/dev/null; wait $keyboard_pid $shell_pid 2>/dev/null' EXIT
+sleep 2
+step 'the preferences open and build their rows'
 
 # A missing Ghostty must be logged, not thrown. End the running terminal
 # first so the next toggle has to launch.

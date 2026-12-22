@@ -38,6 +38,12 @@ switches workspaces, drags the open edge and triggers a window-manager resize to
 check `size` persists across hide and show, changes the Ghostty config
 and checks the terminal moved, turns autohide on and checks that `wl-copy`
 completes without hiding the terminal while another window does hide it,
+turns the panel icon on and clicks it with a virtual pointer, presses the
+resize shortcuts with a virtual keyboard and checks a hidden terminal is
+left alone, reads the appearance flags off the running Ghostty process to
+see they land before `--config-file`, points the monitor setting at an
+output that is not connected, opens the preferences in their own process to
+catch an import or widget API that is not there,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the
 extension and checks the terminal went with it. A screenshot lands under
@@ -52,6 +58,12 @@ The harness needs `dbus-run-session`, a GPU render node, Ghostty and
 opens a Mutter RemoteDesktop session with a virtual keyboard for the run;
 without one `wl-copy` cannot take focus. It runs the shell with `--unsafe-mode` so the test can evaluate
 JavaScript inside it; that flag is never used for the real session.
+
+The preferences host, `org.gnome.Shell.Extensions`, is started by the
+harness rather than left to bus activation, so that a failure to build the
+window is caught in its log instead of scrolling past in the terminal. Its
+window has no GtkApplication behind it and therefore no application id, so
+the harness looks for it by title.
 
 ## Manual check in your session
 
