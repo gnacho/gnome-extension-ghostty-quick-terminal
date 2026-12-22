@@ -641,6 +641,50 @@ ext_settings reset size
 ext_settings reset span
 step 'maximize fills the work area and goes back'
 
+# Mutter hands a maximized window the whole work area and overrules
+# move_resize_frame, so a window maximized behind the extension's back, which
+# Ghostty's own config and keybinds can do, has to be taken back before it is
+# placed. Half of 800 minus the panel is nowhere near a maximized window.
+ext_call Show >/dev/null
+sleep 2
+win='global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal")'
+ev "(() => { const w = $win; w.maximize(); return 'asked'; })()" >/dev/null
+sleep 3
+[[ "$(ev "JSON.stringify($win.is_maximized())")" == "True" || "$(ev "JSON.stringify($win.is_maximized())")" == "true" ]] \
+  || fail 'the window did not maximize, so the step proves nothing'
+ext_settings set size 50
+sleep 3
+state=$(ev "JSON.stringify((() => { const w = $win; const r = w.get_frame_rect(); const a = Main.layoutManager.getWorkAreaForMonitor(w.get_monitor()); return [w.is_maximized(), r.height, Math.round(a.height / 2)]; })())")
+python3 - "$state" <<'PY2' || fail "a maximized window was not taken back: $state"
+import json, sys
+maxed, height, half = json.loads(sys.argv[1].lower())
+assert maxed is False, f'still maximized: {height}'
+assert abs(height - half) <= 2, f'height {height} is not half the work area {half}'
+PY2
+ext_settings reset size
+sleep 2
+step 'a window maximized behind our back is taken back'
+
+# The shortcut, which is the only way to reach maximize without opening the
+# preferences, and like the resize ones it waits for a focused terminal.
+ext_settings set toggle-maximize "['<Control><Alt>m']"
+sleep 1
+press_combo m
+[[ "$(ext_settings get maximize)" == "true" ]] \
+  || fail "the shortcut did not maximize: $(ext_settings get maximize)"
+press_combo m
+[[ "$(ext_settings get maximize)" == "false" ]] \
+  || fail "the shortcut did not go back: $(ext_settings get maximize)"
+ext_call Hide >/dev/null
+sleep 2
+press_combo m
+[[ "$(ext_settings get maximize)" == "false" ]] \
+  || fail 'the shortcut maximized a hidden terminal'
+ext_settings reset toggle-maximize
+ext_call Show >/dev/null
+sleep 2
+step 'the maximize shortcut needs a focused terminal'
+
 # A partial span covers part of the edge, where the alignment decides which
 # part. The monitor is 1280 wide, so half of it is 640.
 ext_settings set span 50

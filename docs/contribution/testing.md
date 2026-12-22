@@ -46,7 +46,9 @@ files off the running Ghostty process to see the appearance comes before the
 pinned file, points the monitor setting at an
 output that is not connected, narrows the terminal to half its edge and
 checks each alignment puts it where it belongs, maximizes it and checks the
-size and span it goes back to were never touched, opens the preferences in
+size and span it goes back to were never touched, maximizes the window
+behind the extension's back and checks it is taken back, drives the maximize
+shortcut, opens the preferences in
 their own process to catch an import or widget API that is not there,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the
