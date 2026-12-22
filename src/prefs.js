@@ -4,7 +4,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {ALIGNMENTS, POSITIONS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
@@ -32,20 +32,17 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
     _shortcutGroup(window, settings) {
         const group = new Adw.PreferencesGroup({
-            title: 'Shortcuts',
-            description: 'A shortcut set here is taken by the shell, so pick ' +
-                'combinations no application needs and that GNOME does not ' +
-                'already use. The resize shortcuts only act while the ' +
-                'terminal is focused.',
+            title: _('Shortcuts'),
+            description: _('A shortcut set here is taken by the shell, so pick combinations no application needs and that GNOME does not already use. The resize shortcuts exist only while the terminal is on screen, and act only while it has the keyboard.'),
         });
         group.add(this._shortcutRow(window, settings, 'toggle',
-            'Toggle the terminal', 'Shows, focuses or hides the quick terminal'));
+            _('Toggle the terminal'), _('Shows, focuses or hides the quick terminal')));
         group.add(this._shortcutRow(window, settings, 'size-inc',
-            'Grow the terminal', 'Adds 5 percent along the drop axis'));
+            _('Grow the terminal'), _('Adds 5 percent along the drop axis')));
         group.add(this._shortcutRow(window, settings, 'size-dec',
-            'Shrink the terminal', 'Removes 5 percent along the drop axis'));
+            _('Shrink the terminal'), _('Removes 5 percent along the drop axis')));
         group.add(this._shortcutRow(window, settings, 'toggle-maximize',
-            'Maximize the terminal', 'Fills the work area and puts it back, size and span kept'));
+            _('Maximize the terminal'), _('Fills the work area and puts it back, size and span kept')));
         return group;
     }
 
@@ -56,7 +53,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             valign: Gtk.Align.CENTER,
             visible: false,
         });
-        const label = new Gtk.ShortcutLabel({disabled_text: 'Not set', valign: Gtk.Align.CENTER});
+        const label = new Gtk.ShortcutLabel({disabled_text: _('Not set'), valign: Gtk.Align.CENTER});
         // A combination can also become taken while the window is open, by
         // another row here or in the settings panel, so the warning is
         // recomputed on every change rather than only when it is set.
@@ -65,7 +62,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             label.set_accelerator(accelerator);
             const conflict = this._findConflict(accelerator, settings, key);
             warning.visible = conflict !== null;
-            warning.tooltip_text = conflictMessage(conflict);
+            warning.tooltip_text = conflictMessage(conflict, _);
         };
         sync();
         for (const other of SHORTCUT_KEYS)
@@ -91,6 +88,9 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     _findConflict(accelerator, settings, key) {
         if (!accelerator)
             return null;
+        return findConflict(accelerator, this._shortcutOwners(settings, key), normalizeAccelerator);
+    }
+
     // Every Ghostty setting the preferences mirror has "from the Ghostty
     // config" as its first choice, so they all build the same way.
     _comboRow(settings, key, title, subtitle, values, labels) {
@@ -102,9 +102,6 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         });
         row.connect('notify::selected', () => settings.set_string(key, values[row.selected]));
         return row;
-    }
-
-        return findConflict(accelerator, this._shortcutOwners(settings, key), normalizeAccelerator);
     }
 
     _terminalGroup(settings) {
@@ -126,21 +123,21 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(this._monitorRow(settings));
 
         const size = Adw.SpinRow.new_with_range(10, 100, 5);
-        size.title = 'Size';
-        size.subtitle = 'Percent of the work area along the drop axis';
+        size.title = _('Size');
+        size.subtitle = _('Percent of the work area along the drop axis');
         settings.bind('size', size, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(size);
 
         const span = Adw.SpinRow.new_with_range(10, 100, 5);
-        span.title = 'Span';
-        span.subtitle = 'Percent of the work area across the drop axis, ignored when centered';
+        span.title = _('Span');
+        span.subtitle = _('Percent of the work area across the drop axis, ignored when centered');
         settings.bind('span', span, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(span);
 
         const alignmentRow = new Adw.ComboRow({
-            title: 'Alignment',
-            subtitle: 'Where a terminal narrower than the work area sits along its edge',
-            model: Gtk.StringList.new(['Start', 'Center', 'End']),
+            title: _('Alignment'),
+            subtitle: _('Where a terminal narrower than the work area sits along its edge'),
+            model: Gtk.StringList.new([_('Start'), _('Center'), _('End')]),
             selected: Math.max(0, ALIGNMENTS.indexOf(settings.get_string('alignment'))),
         });
         alignmentRow.connect('notify::selected',
@@ -163,15 +160,15 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         // its shortcut comes unbound, so leaving it out would mean a feature
         // the preferences cannot reach at all.
         const maximize = new Adw.SwitchRow({
-            title: 'Maximize',
-            subtitle: 'Fills the work area; size and span keep their values',
+            title: _('Maximize'),
+            subtitle: _('Fills the work area; size and span keep their values'),
         });
         settings.bind('maximize', maximize, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(maximize);
 
         const panelIcon = new Adw.SwitchRow({
-            title: 'Panel icon',
-            subtitle: 'Adds a terminal button to the top bar',
+            title: _('Panel icon'),
+            subtitle: _('Adds a terminal button to the top bar'),
         });
         settings.bind('panel-icon', panelIcon, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(panelIcon);
@@ -190,15 +187,14 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return group;
     }
 
-    // These reach Ghostty on its command line, so they take effect the next
-    // time the extension starts a terminal, not on the running one.
+    // These reach Ghostty in a config file the extension writes, so a change
+    // applies to the terminal that is already open.
     _appearanceGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: _('Appearance'),
             description: _('Applies to the quick terminal only, and to the one already open. Your Ghostty config keeps everything left untouched here.'),
         });
 
-        const values = ['hidden', 'bottom'];
         const tabBar = new Adw.ComboRow({
             title: _('Tab bar'),
             subtitle: _('Left and right are missing because Ghostty has no such thing'),
@@ -215,15 +211,6 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             title: _('Tab bar with a single tab'),
             subtitle: _('Off brings it in as soon as there are two'),
         });
-        const override = new Adw.SwitchRow({
-            title: _('Override the background opacity'),
-            subtitle: _('Off keeps background-opacity from the Ghostty config'),
-        });
-        settings.bind('override-opacity', override, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(override);
-        group.add(opacity);
-
-        const fontSize = Adw.SpinRow.new_with_range(0, 72, 1);
         settings.bind('tab-bar-always', always, 'active', Gio.SettingsBindFlags.DEFAULT);
         const syncAlways = () => {
             always.sensitive = ['top', 'bottom'].includes(settings.get_string('tab-bar'));
@@ -232,6 +219,28 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         settings.connect('changed::tab-bar', syncAlways);
         group.add(always);
 
+        const override = new Adw.SwitchRow({
+            title: _('Override the background opacity'),
+            subtitle: _('Off keeps background-opacity from the Ghostty config'),
+        });
+        settings.bind('override-opacity', override, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(override);
+
+        const scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.1, 1, 0.05);
+        scale.hexpand = true;
+        scale.draw_value = true;
+        scale.value_pos = Gtk.PositionType.LEFT;
+        scale.digits = 2;
+        scale.width_request = 220;
+        for (const mark of [0.25, 0.5, 0.75])
+            scale.add_mark(mark, Gtk.PositionType.BOTTOM, null);
+        const opacity = new Adw.ActionRow({title: _('Background opacity')});
+        opacity.add_suffix(scale);
+        settings.bind('opacity', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
+        group.add(opacity);
+
+        const fontSize = Adw.SpinRow.new_with_range(0, 72, 1);
         fontSize.title = _('Font size');
         fontSize.subtitle = _('Points; 0 takes the size from the Ghostty config');
         settings.bind('font-size', fontSize, 'value', Gio.SettingsBindFlags.DEFAULT);
@@ -267,28 +276,6 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return group;
     }
 
-    // Connected outputs are offered by connector name. A name saved for an
-    // output that is gone stays in the list, marked, so unplugging a monitor
-    // does not silently rewrite the setting.
-    // Mutter publishes the name the Displays panel shows, which the
-    // preferences cannot ask the shell for from out here. GDK knows the
-    // outputs too but calls them by their marketing description, so it is
-    // the fallback rather than the source.
-    _outputs() {
-        try {
-            const reply = Gio.DBus.session.call_sync(
-                'org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
-                'org.gnome.Mutter.DisplayConfig', 'GetCurrentState', null, null,
-                Gio.DBusCallFlags.NONE, 2000, null);
-            const monitors = reply.get_child_value(1);
-            const outputs = [];
-            for (let i = 0; i < monitors.n_children(); i++) {
-                const monitor = monitors.get_child_value(i);
-                const [connector] = monitor.get_child_value(0).deep_unpack();
-                const name = monitor.get_child_value(2)
-                    .lookup_value('display-name', GLib.VariantType.new('s'));
-                outputs.push({connector, displayName: name?.unpack() ?? null});
-            }
     // Ghostty knows its own themes, so it is asked rather than guessed.
     // Measured at 35 to 54 milliseconds for 819 of them, paid once while
     // the dialog is being built. Asked it cannot be, the row falls back to
@@ -378,25 +365,35 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return row;
     }
 
+    // Connected outputs are offered by connector name. A name saved for an
+    // output that is gone stays in the list, marked, so unplugging a monitor
+    // does not silently rewrite the setting.
+    // Mutter publishes the name the Displays panel shows, which the
+    // preferences cannot ask the shell for from out here. GDK knows the
+    // outputs too but calls them by their marketing description, so it is
+    // the fallback rather than the source.
+    _outputs() {
+        try {
+            const reply = Gio.DBus.session.call_sync(
+                'org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
+                'org.gnome.Mutter.DisplayConfig', 'GetCurrentState', null, null,
+                Gio.DBusCallFlags.NONE, 2000, null);
+            const monitors = reply.get_child_value(1);
+            const outputs = [];
+            for (let i = 0; i < monitors.n_children(); i++) {
+                const monitor = monitors.get_child_value(i);
+                const [connector] = monitor.get_child_value(0).deep_unpack();
+                const name = monitor.get_child_value(2)
+                    .lookup_value('display-name', GLib.VariantType.new('s'));
+                outputs.push({connector, displayName: name?.unpack() ?? null});
+            }
             if (outputs.length > 0)
                 return outputs;
         } catch {
             // Mutter not answering is not a reason to fail the dialog.
         }
         const monitors = Gdk.Display.get_default().get_monitors();
-
-        const scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.1, 1, 0.05);
-        scale.hexpand = true;
-        scale.draw_value = true;
-        scale.value_pos = Gtk.PositionType.LEFT;
-        scale.digits = 2;
-        scale.width_request = 220;
-        for (const mark of [0.25, 0.5, 0.75])
-            scale.add_mark(mark, Gtk.PositionType.BOTTOM, null);
-        const opacity = new Adw.ActionRow({title: _('Background opacity')});
-        opacity.add_suffix(scale);
-        settings.bind('opacity', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
-        settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
+        const outputs = [];
         for (let i = 0; i < monitors.get_n_items(); i++) {
             const monitor = monitors.get_item(i);
             if (monitor.connector)
@@ -418,8 +415,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             labels.push(`${current} (not connected)`);
         }
         const row = new Adw.ComboRow({
-            title: 'Monitor',
-            subtitle: 'Screen the terminal drops on',
+            title: _('Monitor'),
+            subtitle: _('Screen the terminal drops on'),
             model: Gtk.StringList.new(labels),
             selected: values.indexOf(current),
         });
@@ -434,8 +431,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             description: _('The first rows mirror the quick-terminal keys in your Ghostty config, which is where their default comes from. Anything set here wins over the file.'),
         });
         const row = new Adw.ActionRow({
-            title: 'Ghostty configuration reference',
-            subtitle: 'quick-terminal-position and related keys',
+            title: _('Ghostty configuration reference'),
+            subtitle: _('quick-terminal-position and related keys'),
             activatable: true,
         });
         row.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic', valign: Gtk.Align.CENTER}));
@@ -447,7 +444,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     }
 
     _captureShortcut(parent, settings, key) {
-        const dialog = new Adw.Dialog({title: 'Set shortcut', content_width: 360});
+        const dialog = new Adw.Dialog({title: _('Set shortcut'), content_width: 360});
         const box = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
             spacing: 12,
@@ -456,8 +453,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             margin_start: 24,
             margin_end: 24,
         });
-        box.append(new Gtk.Label({label: 'Press a key combination.'}));
-        box.append(new Gtk.Label({label: 'Backspace clears it. Escape cancels.', css_classes: ['dim-label']}));
+        box.append(new Gtk.Label({label: _('Press a key combination.')}));
+        box.append(new Gtk.Label({label: _('Backspace clears it. Escape cancels.'), css_classes: ['dim-label']}));
         dialog.set_child(box);
 
         const controller = new Gtk.EventControllerKey();
@@ -492,11 +489,11 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     // keep, but it is never done without saying so.
     _confirmConflict(parent, settings, key, accelerator, conflict) {
         const dialog = new Adw.AlertDialog({
-            heading: 'Combination already in use',
-            body: conflictMessage(conflict),
+            heading: _('Combination already in use'),
+            body: conflictMessage(conflict, _),
         });
-        dialog.add_response('cancel', 'Cancel');
-        dialog.add_response('replace', 'Set anyway');
+        dialog.add_response('cancel', _('Cancel'));
+        dialog.add_response('replace', _('Set anyway'));
         dialog.set_response_appearance('replace', Adw.ResponseAppearance.DESTRUCTIVE);
         dialog.set_default_response('cancel');
         dialog.set_close_response('cancel');
@@ -507,4 +504,3 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         dialog.present(parent);
     }
 }
-        const outputs = [];

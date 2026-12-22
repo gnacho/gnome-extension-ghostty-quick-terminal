@@ -45,10 +45,13 @@ export function findConflict(accelerator, entries, normalize = value => value) {
 }
 
 // The sentence shown once a combination turns out to be taken. Kept here so
-// the wording is tested rather than assembled inline.
-export function conflictMessage(conflict) {
+// the wording is tested rather than assembled inline. The translation comes
+// in as a function because this module has no GNOME imports, which is what
+// lets it be unit tested; untranslated it is the English above.
+export function conflictMessage(conflict, translate = text => text) {
     if (!conflict)
         return '';
-    return `${conflict.label} already uses this combination. ` +
-        'Setting it here takes it over, and that action stops working.';
+    const sentence = translate(
+        '%s already uses this combination. Setting it here takes it over, and that action stops working.');
+    return sentence.replace('%s', conflict.label);
 }

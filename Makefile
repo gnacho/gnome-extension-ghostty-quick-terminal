@@ -4,10 +4,12 @@ UUID   := ghostty-quick-terminal@abn.is
 SCHEMA := src/schemas/org.gnome.shell.extensions.ghostty-quick-terminal.gschema.xml
 ZIP    := dist/$(UUID).shell-extension.zip
 JS     := $(shell find src tests -name '*.js')
+PO     := $(wildcard po/*.po)
+POT    := po/ghostty-quick-terminal.pot
 
 ESLINT := node_modules/.bin/eslint
 
-.PHONY: setup build install uninstall check fmt lint test clean docs/check js/check schema/check metadata/check release/check test/headless help
+.PHONY: setup build install uninstall check fmt lint test clean docs/check js/check schema/check metadata/check po po/check release/check test/headless help
 
 ##@ Bootstrap
 
@@ -18,9 +20,9 @@ setup: ## Install git hooks and generate tool shims
 
 build: $(ZIP) ## Pack the extension into dist/
 
-$(ZIP): $(JS) src/metadata.json src/quick-terminal.conf $(SCHEMA)
+$(ZIP): $(JS) src/metadata.json src/quick-terminal.conf $(SCHEMA) $(PO)
 	@mkdir -p dist
-	gnome-extensions pack --force --out-dir=dist --extra-source=lib --extra-source=quick-terminal.conf --schema=schemas/$(notdir $(SCHEMA)) src
+	gnome-extensions pack --force --out-dir=dist --extra-source=lib --extra-source=quick-terminal.conf --schema=schemas/$(notdir $(SCHEMA)) --podir=../po src
 
 install: build ## Install the packed extension for the current user
 	gnome-extensions install --force $(ZIP)
@@ -72,6 +74,24 @@ release/check: ## Check that TAG matches version-name in metadata.json
 	@python3 -c 'import json,sys; m=json.load(open("src/metadata.json")); \
 	  sys.exit(0 if "v"+m["version-name"]=="$(TAG)" else "release/check: tag $(TAG) does not match version-name "+m["version-name"])' \
 	  && printf 'release/check: ok\n'
+
+# Regenerates the template from the sources and merges it into every
+# catalogue, leaving new strings untranslated rather than guessed.
+po: ## Update the translation template and catalogues from the sources
+	@xgettext --from-code=UTF-8 --language=JavaScript --keyword=_ --keyword=N_ \
+	  --package-name='Ghostty Quick Terminal' --copyright-holder='' \
+	  --msgid-bugs-address='https://github.com/abn/gnome-extension-ghostty-quick-terminal/issues' \
+	  --add-comments=Translators --sort-by-file --omit-header -o po/.body.pot \
+	  $(shell find src -name '*.js' | sort)
+	@head -11 $(POT) > po/.head.pot
+	@cat po/.head.pot po/.body.pot > $(POT) && rm -f po/.head.pot po/.body.pot
+	@for po in $(PO); do msgmerge --quiet --update --backup=none $$po $(POT); done
+	@printf 'po: updated\n'
+
+po/check: ## Check the catalogues compile and cover the template
+	@for po in $(PO); do msgfmt --check -o /dev/null $$po || exit 1; done
+	@for po in $(PO); do msgcmp $$po $(POT) || exit 1; done
+	@printf 'po/check: ok\n'
 
 schema/check: ## Validate the GSettings schema
 	@glib-compile-schemas --strict --dry-run src/schemas && printf 'schema/check: ok\n'
