@@ -78,6 +78,47 @@ elsewhere.
 
 ## 2026-12-22
 
+- Added decision record 0010 on the preferences overriding the Ghostty
+  config, which amends 0003. Position, autohide and the animation describe a
+  window Ghostty does not draw, and the only way to change them was editing
+  the file that configures every other Ghostty window too. They are settings
+  now, defaulting to whatever Ghostty said, and a note on 0003 points at the
+  amendment.
+- The configuration page grew the rows the preferences grew with it: the
+  three above, a dark theme beside the light one, the window theme, font
+  size, padding, cursor shape and blink and confirming a close. Every one of
+  them has a value meaning the Ghostty config decides, which is the default.
+- Documented Ghostty's menu without a title bar, since the panel icon now
+  carries it. The tab overview is the one item missing, because Ghostty
+  publishes no action for it, so the page says where it is instead: in the
+  command palette, or behind a keybind of your own. Deliberately not pinned
+  by the extension, which would win over a user's own.
+- The tab bar rows changed shape. Measuring what the old `hidden` wrote
+  showed it hid nothing: it set `window-show-tab-bar = auto`, which brings
+  the bar in as soon as there are two tabs. Hiding is a different Ghostty
+  setting from placement, so the row offers top, bottom and hidden, with a
+  switch for keeping the bar with a single tab, and `gtk-tabs-location` is
+  only written when there is a side to write.
+- The theme row became a searchable picker. Typing a name was the one place
+  a mistake was invisible: Ghostty ignores a theme it does not know without
+  a word, so a wrong capital looked like a setting that did nothing. The
+  list is asked of Ghostty, 819 themes measured here, and only two things
+  are pinned above the alphabet: the ones Ghostty signs itself, which is a
+  fact rather than taste, and a short group of widely used ones. Three of
+  those were wrong from memory and were corrected against the real listing.
+- Outputs are named as the desktop names them, taken from Mutter rather than
+  from GDK, which calls a monitor by its marketing description. Two
+  identical monitors share that name, so the connector stays alongside it.
+- Added a translations section to the contributor guide. Every string the
+  preferences and the panel menu show goes through gettext, the catalogues
+  live in `po/` and the packer compiles them, so there is no compiled
+  catalogue in the tree. Two constraints are written down because the
+  extraction depends on them: a message has to be one literal, and a module
+  with no GNOME imports marks its strings for the caller to translate.
+- The Ghostty command left the preferences. A settings dialog is not where
+  anyone goes looking for a path, and the key is still there for the few who
+  need it, which the reference now says.
+
 - Documented the Monitor setting on the configuration guide and the settings
   reference: the terminal can now follow the focused window or stay on one
   output named by connector, beyond what `quick-terminal-screen` covers.

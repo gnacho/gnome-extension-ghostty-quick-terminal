@@ -30,7 +30,12 @@ gnome-extensions enable ghostty-quick-terminal@abn.is
 ```
 
 Press Control and grave, the key left of 1, to drop the terminal down.
-Press it again to put it away. The shortcut can be changed in the preferences.
+Press it again to put it away. `Ctrl+Up` and `Ctrl+Down` resize it while it
+is on screen. The shortcuts can be changed in the preferences.
+
+Turn on the panel icon if you would rather use the pointer: a primary click
+toggles the terminal, and a secondary click opens Ghostty's own menu, which
+a window without a title bar has nowhere else to put.
 
 ## Configure
 
@@ -44,11 +49,16 @@ quick-terminal-autohide = true
 quick-terminal-animation-duration = 0.15
 ```
 
-Changes apply when the file is saved. The extension keeps the shortcuts, the
-size along the drop axis, how much of the edge it covers and where, the
-Ghostty command, which monitor to drop on, an optional panel icon, and the
-look of this window alone: tab bar at the bottom, background opacity and
-theme. Open them with:
+Changes apply when the file is saved, and the preferences mirror those three
+rows so you can override them for the quick terminal alone without touching
+the file every other Ghostty window reads too.
+
+The rest the extension keeps on its own: the shortcuts, the size along the
+drop axis, how much of the edge it covers and where, which monitor to drop
+on, an optional panel icon, and the look of this window alone, from the tab
+bar and the background opacity to the theme, font size, padding and cursor.
+Every appearance row has a value meaning the Ghostty config decides, which
+is where they all start. Open them with:
 
 ```sh
 gnome-extensions prefs ghostty-quick-terminal@abn.is

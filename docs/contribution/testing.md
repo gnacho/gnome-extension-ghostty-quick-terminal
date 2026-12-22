@@ -15,8 +15,9 @@ make test
 
 Runs `tests/run.js` under `gjs`. It covers the pure modules: geometry
 (including drag-handle rectangles and pointer/frame size percentages),
-Ghostty config parsing, monitor resolution, the appearance flags and
-shortcut conflict matching. Add a case there whenever those modules change.
+Ghostty config parsing, monitor resolution, the appearance file, the
+overrides applied on top of the Ghostty config, how an output is named,
+the window action list and shortcut conflict matching. Add a case there whenever those modules change.
 
 `lib/desktopShortcuts.js` reads real GSettings, so it is not in that suite.
 It needs nothing from the shell, though, so it can be exercised straight
@@ -48,7 +49,14 @@ output that is not connected, narrows the terminal to half its edge and
 checks each alignment puts it where it belongs, maximizes it and checks the
 size and span it goes back to were never touched, maximizes the window
 behind the extension's back and checks it is taken back, drives the maximize
-shortcut, opens the preferences in
+shortcut, clicks the panel icon with both buttons to see the primary one
+toggles the terminal and the secondary opens the menu with its items,
+asks the window where its actions are and calls `org.gtk.Actions`
+there to see the six the panel menu offers are published, presses the
+resize shortcuts bound by default with the terminal hidden, shown and
+hidden again to see they are only registered while it is on screen,
+overrides the position and checks it beats the Ghostty config and gives it
+back, checks the Spanish catalogue survived packing, opens the preferences in
 their own process to catch an import or widget API that is not there,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the

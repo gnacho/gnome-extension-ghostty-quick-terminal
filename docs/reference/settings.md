@@ -12,20 +12,31 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `toggle` | `as` | `['<Control>grave']` | Keybinding that shows, focuses or hides the terminal |
-| `size-inc` | `as` | `[]` | Keybinding that grows the focused terminal by 5 percent |
-| `size-dec` | `as` | `[]` | Keybinding that shrinks the focused terminal by 5 percent |
+| `size-inc` | `as` | `['<Control>Up']` | Keybinding that grows the focused terminal by 5 percent; registered only while the terminal is on screen |
+| `size-dec` | `as` | `['<Control>Down']` | Keybinding that shrinks the focused terminal by 5 percent; registered only while the terminal is on screen |
 | `toggle-maximize` | `as` | `[]` | Keybinding that fills the work area with the focused terminal and puts it back |
 | `maximize` | `b` | `false` | Fills the work area, leaving `size` and `span` untouched |
+| `position` | `s` | `'config'` | Edge to drop from: `config`, `top`, `bottom`, `left`, `right` or `center` |
+| `autohide` | `s` | `'config'` | Hide on focus loss: `config`, `on` or `off` |
+| `animation` | `i` | `-1` | Slide duration in milliseconds, 0 to 2000; `-1` takes it from the Ghostty config |
 | `monitor` | `s` | `'config'` | Monitor to drop on: `config`, `focused`, `primary`, `pointer`, or a connector name such as `DP-1` |
 | `size` | `i` | `40` | Percentage of the work area along the drop axis, 10 to 100 |
 | `span` | `i` | `100` | Percentage of the work area across the drop axis, 10 to 100; not used when centered |
 | `alignment` | `s` | `'center'` | Where a partial span sits on its edge: `start`, `center` or `end` |
-| `tab-bar` | `s` | `'hidden'` | Tab bar placement: `hidden` or `bottom` |
+| `tab-bar` | `s` | `'config'` | Tab bar placement: `config`, `hidden`, `top` or `bottom` |
+| `tab-bar-always` | `b` | `false` | Keeps the tab bar on screen with a single tab open |
 | `override-opacity` | `b` | `false` | Use `opacity` instead of the Ghostty config |
 | `opacity` | `d` | `0.95` | Background opacity, 0.1 to 1.0, when the override is on |
-| `theme` | `s` | `''` | Ghostty theme for the quick terminal; empty keeps the configured one |
+| `theme` | `s` | `''` | Ghostty theme for the quick terminal, a name from `ghostty +list-themes`; empty keeps the configured one |
+| `theme-dark` | `s` | `''` | Ghostty theme while the system asks for dark; set with `theme` it becomes `light:a,dark:b` |
+| `window-theme` | `s` | `'config'` | Window theme: `config`, `auto`, `system`, `light`, `dark` or `ghostty` |
+| `font-size` | `i` | `0` | Font size in points, up to 72; `0` takes it from the Ghostty config |
+| `padding` | `i` | `-1` | Window padding in pixels on both axes, up to 200; `-1` takes it from the Ghostty config |
+| `cursor-style` | `s` | `'config'` | Cursor shape: `config`, `block`, `bar`, `underline` or `block_hollow` |
+| `cursor-blink` | `s` | `'config'` | Cursor blink: `config`, `on` or `off` |
+| `confirm-close` | `s` | `'config'` | Confirm closing a tab or split: `config`, `on` or `off` |
 | `panel-icon` | `b` | `false` | Shows a top bar button that toggles the terminal |
-| `ghostty-command` | `s` | `'ghostty'` | Program launched for the terminal; it must run Ghostty directly or `exec` it |
+| `ghostty-command` | `s` | `'ghostty'` | Program launched for the terminal; it must run Ghostty directly or `exec` it. No row in the preferences |
 | `extra-args` | `as` | `[]` | Extra command line arguments for Ghostty |
 
 Keys Ghostty defines are not duplicated here. See

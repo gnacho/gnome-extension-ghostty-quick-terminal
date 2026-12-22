@@ -12,8 +12,8 @@ import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
 import {DEFAULT_CONFIG, applyOverrides} from './lib/ghosttyConfig.js';
 import {PanelIcon} from './lib/panelIcon.js';
-import {QuickTerminal} from './lib/terminal.js';
 import {activateWindowAction} from './lib/windowActions.js';
+import {QuickTerminal} from './lib/terminal.js';
 
 // The shell disables extensions when the screen locks. The Ghostty process
 // and its pre-lock visibility are parked here across that so running jobs
@@ -47,11 +47,11 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 this.dir.get_child(OVERRIDES_FILE).get_path(),
                 this._settings.get_strv('extra-args'),
                 this._appearancePath())),
+            onVisibility: visible => this._syncVisibleShortcuts(visible),
         });
         if (parked?.client.alive)
             this._terminal.adopt(parked.client, {visible: parked.visible});
         parked = null;
-            onVisibility: visible => this._syncVisibleShortcuts(visible),
 
         Main.wm.addKeybinding('toggle', this._settings,
             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
@@ -144,6 +144,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         const file = Gio.File.new_for_path(path);
         const text = appearanceConfig({
             tabBar: this._settings.get_string('tab-bar'),
+            tabBarAlways: this._settings.get_boolean('tab-bar-always'),
             opacity: this._settings.get_boolean('override-opacity')
                 ? this._settings.get_double('opacity')
                 : null,
@@ -167,20 +168,6 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._terminal?.reloadConfig();
     }
 
-    _syncPanelIcon() {
-        const wanted = this._settings.get_boolean('panel-icon');
-        if (wanted && !this._panelIcon) {
-            this._panelIcon = new PanelIcon({
-                onToggle: () => this._terminal.toggle(),
-                hasWindow: () => this._terminal.hasWindow,
-                onPreferences: () => this.openPreferences(),
-                // A split on a terminal nobody can see is a split nobody
-                // asked for, so the drop-down comes down with it.
-                onAction: action => {
-                    if (!this._terminal.visible)
-                        this._terminal.show();
-                    activateWindowAction(this._terminal.window, action);
-                },
     // The resize shortcuts ship bound to Ctrl and the arrow keys, which is
     // where a hand already is, and the shell can only take a combination
     // from every application at once. So they exist for as long as the
@@ -204,6 +191,20 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.adjustSize(-SIZE_STEP));
     }
 
+    _syncPanelIcon() {
+        const wanted = this._settings.get_boolean('panel-icon');
+        if (wanted && !this._panelIcon) {
+            this._panelIcon = new PanelIcon({
+                onToggle: () => this._terminal.toggle(),
+                hasWindow: () => this._terminal.hasWindow,
+                onPreferences: () => this.openPreferences(),
+                // A split on a terminal nobody can see is a split nobody
+                // asked for, so the drop-down comes down with it.
+                onAction: action => {
+                    if (!this._terminal.visible)
+                        this._terminal.show();
+                    activateWindowAction(this._terminal.window, action);
+                },
             });
             Main.panel.addToStatusArea(this.uuid, this._panelIcon);
         } else if (!wanted && this._panelIcon) {
@@ -212,7 +213,6 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         }
     }
 
-    async _reloadConfig() {
     // The config Ghostty reported is kept as it came, so a preference turned
     // back to "from the Ghostty config" goes back to what Ghostty said
     // without having to ask it again.
@@ -224,6 +224,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         }));
     }
 
+    async _reloadConfig() {
         const command = this._settings.get_string('ghostty-command');
         try {
             const config = await loadQuickTerminalConfig(command, this._cancellable);

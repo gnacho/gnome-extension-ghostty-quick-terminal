@@ -11,3 +11,4 @@ One decision per file, numbered in order of acceptance.
 - [0007 Launch Ghostty as a plain subprocess](0007-launch-without-waylandclient.md)
 - [0008 Appearance overrides reach Ghostty on the command line](0008-appearance-overrides-on-the-command-line.md) (mechanism superseded by 0009)
 - [0009 Appearance reaches Ghostty in a generated config file](0009-appearance-in-a-generated-config-file.md)
+- [0010 The preferences may override the Ghostty config](0010-the-preferences-may-override-the-ghostty-config.md) (amends 0003)

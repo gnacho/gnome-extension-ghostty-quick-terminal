@@ -40,18 +40,32 @@ or from the Extensions app.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
-| Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
+| Grow and shrink shortcuts | `Ctrl+Up`, `Ctrl+Down` | Resize the focused terminal by 5 percent along its drop axis. The shell can only take a combination from every application at once, so these two are registered while the terminal is on screen and given back the moment it hides. While the drop-down is open they do not reach whatever is running inside it, which matters for a TUI that uses them |
+| Position | From the Ghostty config | Edge the terminal drops from. Same five values as `quick-terminal-position`, which is where the default comes from |
+| Hide when it loses focus | From the Ghostty config | Puts the terminal away as soon as another window takes the keyboard, overriding `quick-terminal-autohide` |
+| Animation duration | From the Ghostty config | Milliseconds to slide in and out. Zero drops it instantly and -1 takes `quick-terminal-animation-duration` from the Ghostty config |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Percentages are of the work area, the screen minus the top bar and anything else reserved, so a maximized terminal does not cover the top bar either. Dragging the open edge or resizing via the window manager updates it |
 | Span | 100 percent | How much of the other axis the terminal covers: width for top and bottom, height for left and right. Full width across an ultrawide is a long way for the eyes to travel, and Ghostty has no setting of its own for this. A centered terminal is sized on both axes by Size, so Span does not apply to it |
 | Alignment | Center | Where a terminal narrower than the work area sits along its edge. Start is left for top and bottom, top for left and right. Resizing the window sideways updates Span, and Alignment then decides where the narrower window sits |
 | Maximize | Off | Fills the work area for as long as it is on, as a switch and as a shortcut of its own. Size and Span keep their values, so turning it off puts the terminal back where it was, and the three rows are greyed out while it is on. The resize shortcuts do nothing either and the drag handle on the open edge goes away, since there is nothing left to resize |
-| Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
-| Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config |
-| Theme | from the Ghostty config | A Ghostty theme for the quick terminal only. Use a name from `ghostty +list-themes`, capitals included; a name Ghostty does not know is ignored and the terminal still opens |
-| Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
-| Ghostty command | `ghostty` | The binary to launch |
+| Tab bar | From the Ghostty config | Where Ghostty draws the tab bar: at the top, at the bottom, or hidden, which leaves the tabs reachable through the tab overview and the keyboard. Left and right are missing because Ghostty has none: `gtk-tabs-location` takes top, bottom and hidden only |
+| Tab bar with a single tab | off | Keeps the bar on screen before there is anything to switch to. Off brings it in as soon as there are two tabs. Greyed out while the bar is hidden or left to the Ghostty config |
+| Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config. The slider runs from barely visible to opaque |
+| Theme | from the Ghostty config | A Ghostty theme for the quick terminal only, picked from a searchable list of every theme Ghostty ships, 819 of them here. The ones Ghostty signs itself come first, then a short group of widely used ones, and the rest stays alphabetical. A list is offered rather than a name to type because Ghostty ignores a theme it does not know without saying so, which made a typo look like a setting that did nothing |
+| Dark theme | from the Ghostty config | Filled in alongside the theme above, the two become Ghostty's `light:a,dark:b` and the terminal follows the system light and dark preference. Left empty, the theme above is used for both |
+| Window theme | From the Ghostty config | Which theme the window itself follows: the background colour, the system, or one of the two outright |
+| Font size | From the Ghostty config | Points. Zero leaves `font-size` alone |
+| Window padding | From the Ghostty config | Pixels between the text and the window edge, on both axes. Minus one leaves `window-padding-x` and `window-padding-y` alone |
+| Cursor | From the Ghostty config | Block, bar, underline or hollow block |
+| Cursor blink | From the Ghostty config | On or off. The Ghostty config also leaves it to whatever is running in the terminal, which is why there are three values rather than a switch |
+| Confirm before closing | From the Ghostty config | Asks before closing a tab or split with something still running in it |
+| Panel icon | off | Adds a terminal button to the top bar. The primary button toggles the drop-down, the secondary one opens Ghostty's own menu |
 | Extra arguments | none | Appended to the Ghostty command line |
+
+The binary to launch is a setting too, `ghostty-command`, but not a row: a
+settings dialog is not where you go looking for a path, and the handful of
+people who need another binary can set the key directly.
 
 ### Shortcuts GNOME already answers to
 
@@ -71,6 +85,28 @@ than registering it with GNOME, is not in there and cannot be reported.
 Neither is one held by another extension, which keeps its shortcuts in a
 schema of its own: ddterm, for one, answers to `<Control>Escape` without the
 desktop knowing.
+
+## Ghostty's menu without a title bar
+
+Ghostty draws its menu in the title bar, which a drop-down window has not, so
+the panel icon carries it: a secondary click offers New Tab, the four splits
+and the command palette, acting on the terminal that is open, or bringing it
+down first if it is not. Nothing is reimplemented here. GTK publishes a
+window's actions on the session bus and tells the compositor where they are,
+which is how a desktop draws an application's menu without the application
+drawing it, and the shell activates them by name.
+
+The tab overview is not among them, because Ghostty does not publish an
+action for it. It is in the command palette, under Toggle Tab Overview, and
+a keybind of your own in the Ghostty config reaches it directly:
+
+```ini
+keybind = ctrl+shift+d=toggle_tab_overview
+```
+
+Ghostty ships no default for it, which is why the extension says so here
+rather than pinning one: a keybind in the files the extension passes would
+win over yours, since they are read after your config.
 
 Tab bar, opacity and theme reach Ghostty in a config file the extension
 writes, and a change to any of them applies to the terminal that is already
