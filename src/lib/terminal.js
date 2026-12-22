@@ -20,6 +20,7 @@ import {
     targetRect,
 } from './geometry.js';
 import {DEFAULT_CONFIG} from './ghosttyConfig.js';
+import {resolveMonitor} from './monitors.js';
 import {ResizeHandle} from './resizeHandle.js';
 import {isWlClipboard, looksLikeWlClipboard} from './wlclipboard.js';
 
@@ -453,9 +454,31 @@ export class QuickTerminal {
     }
 
     _monitorIndex() {
-        return this._config.screen === 'pointer'
-            ? global.display.get_current_monitor()
-            : Main.layoutManager.primaryIndex;
+        return resolveMonitor(this._settings.get_string('monitor'), this._monitorContext());
+    }
+
+    // Connector names are indexed by monitor so a setting naming an output
+    // survives replugging, and reads as that output in the preferences.
+    _monitorContext() {
+        const manager = global.backend.get_monitor_manager();
+        const count = global.display.get_n_monitors();
+        const connectors = new Array(count).fill('');
+        for (const monitor of manager.get_monitors()) {
+            const connector = monitor.get_connector();
+            const index = manager.get_monitor_for_connector(connector);
+            if (index >= 0 && index < count)
+                connectors[index] = connector;
+        }
+        // With the terminal itself focused this reads as the monitor it is
+        // already on, which is what a re-place should keep.
+        const focus = global.display.focus_window;
+        return {
+            screen: this._config.screen,
+            primary: Main.layoutManager.primaryIndex,
+            pointer: global.display.get_current_monitor(),
+            focused: focus ? focus.get_monitor() : -1,
+            connectors,
+        };
     }
 
     _computeTarget(monitor = this._monitorIndex()) {

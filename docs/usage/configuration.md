@@ -21,7 +21,7 @@ Changes are picked up when the file is saved.
 | `quick-terminal-position` | `top`, `bottom`, `left`, `right`, `center` | Which edge the terminal slides in from |
 | `quick-terminal-autohide` | `true`, `false` | Hide when focus moves elsewhere. Clipboard tools such as `wl-copy` do not count |
 | `quick-terminal-animation-duration` | seconds, `0` disables | Slide duration |
-| `quick-terminal-screen` | `mouse` for the monitor under the pointer, anything else for the primary monitor | Which monitor |
+| `quick-terminal-screen` | `mouse` for the monitor under the pointer, anything else for the primary monitor | Which monitor, unless the extension's Monitor setting names one |
 
 Everything else in the Ghostty config applies as usual: font, theme,
 shell integration, keybinds inside the terminal. The extension's preferences
@@ -40,6 +40,7 @@ or from the Extensions app.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
+| Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
 | Ghostty command | `ghostty` | The binary to launch |
 | Extra arguments | none | Appended to the Ghostty command line |

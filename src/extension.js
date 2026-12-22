@@ -36,6 +36,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.toggle());
         this._sizeChangedId = this._settings.connect('changed::size',
             () => this._terminal.replace());
+        this._monitorChangedId = this._settings.connect('changed::monitor',
+            () => this._terminal.replace());
         this._dbus = new DBusApi(this._terminal, () => this._reloadConfig());
         this._watcher = new ConfigWatcher(() => this._reloadConfig());
         this._reloadConfig();
@@ -52,6 +54,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._dbus = null;
         Main.wm.removeKeybinding('toggle');
         this._settings.disconnect(this._sizeChangedId);
+        this._settings.disconnect(this._monitorChangedId);
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
         this._terminal = null;
         if (locked && client)

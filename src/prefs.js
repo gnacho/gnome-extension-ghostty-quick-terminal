@@ -37,6 +37,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
     _terminalGroup(settings) {
         const group = new Adw.PreferencesGroup({title: 'Terminal'});
+        group.add(this._monitorRow(settings));
 
         const size = Adw.SpinRow.new_with_range(10, 100, 5);
         size.title = 'Size';
@@ -60,6 +61,38 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         });
         group.add(args);
         return group;
+    }
+
+    // Connected outputs are offered by connector name. A name saved for an
+    // output that is gone stays in the list, marked, so unplugging a monitor
+    // does not silently rewrite the setting.
+    _monitorRow(settings) {
+        const values = ['config', 'focused', 'primary', 'pointer'];
+        const labels = ['From the Ghostty config', 'Focused window', 'Primary monitor', 'Monitor under the pointer'];
+        const monitors = Gdk.Display.get_default().get_monitors();
+        for (let i = 0; i < monitors.get_n_items(); i++) {
+            const monitor = monitors.get_item(i);
+            if (!monitor.connector)
+                continue;
+            values.push(monitor.connector);
+            labels.push(monitor.description
+                ? `${monitor.connector} (${monitor.description})`
+                : monitor.connector);
+        }
+        const current = settings.get_string('monitor');
+        if (!values.includes(current)) {
+            values.push(current);
+            labels.push(`${current} (not connected)`);
+        }
+        const row = new Adw.ComboRow({
+            title: 'Monitor',
+            subtitle: 'Screen the terminal drops on',
+            model: Gtk.StringList.new(labels),
+            selected: values.indexOf(current),
+        });
+        row.connect('notify::selected',
+            () => settings.set_string('monitor', values[row.selected]));
+        return row;
     }
 
     _ghosttyGroup(window) {

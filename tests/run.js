@@ -10,6 +10,7 @@ import {
     targetRect,
 } from '../src/lib/geometry.js';
 import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
+import {resolveMonitor} from '../src/lib/monitors.js';
 
 let failures = 0;
 function eq(actual, expected, name) {
@@ -66,6 +67,26 @@ eq(sizePercentFromPointer(wa, 'top', 100, 999), 100, 'pointer percent clamps hig
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 1280, height: 384}, 'top'), 50, 'rect percent top');
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 320, height: 768}, 'left'), 25, 'rect percent left');
 eq(sizePercentFromRect(wa, {x: 0, y: 32, width: 1280, height: 10}, 'top'), 10, 'rect percent clamps low');
+
+const screens = {
+    screen: 'primary',
+    primary: 0,
+    pointer: 1,
+    focused: 2,
+    connectors: ['eDP-1', 'DP-1', 'HDMI-1'],
+};
+
+eq(resolveMonitor('config', screens), 0, 'config follows the primary screen');
+eq(resolveMonitor('config', {...screens, screen: 'pointer'}), 1, 'config follows the pointer screen');
+eq(resolveMonitor('focused', screens), 2, 'focused window monitor');
+eq(resolveMonitor('primary', screens), 0, 'forced primary');
+eq(resolveMonitor('pointer', screens), 1, 'forced pointer');
+eq(resolveMonitor('HDMI-1', screens), 2, 'connector by name');
+eq(resolveMonitor('DP-9', screens), 0, 'unknown connector falls back to the config');
+eq(resolveMonitor('focused', {...screens, focused: -1}), 0, 'no focused window falls back to the config');
+eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index falls back to the config');
+eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');
+eq(resolveMonitor('DP-1', {screen: 'primary', primary: 0, pointer: 0, focused: 0, connectors: []}), 0, 'no monitors at all');
 
 const sample = `
 # comment

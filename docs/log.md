@@ -75,3 +75,9 @@ elsewhere.
   empty or different workspace no longer jumps back to another desktop.
 - Added an invisible open-edge drag handle and window-manager resize listener
   so resizing the quick terminal updates and persists `size`.
+
+## 2026-12-22
+
+- Documented the Monitor setting on the configuration guide and the settings
+  reference: the terminal can now follow the focused window or stay on one
+  output named by connector, beyond what `quick-terminal-screen` covers.
