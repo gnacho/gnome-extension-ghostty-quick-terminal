@@ -8,14 +8,14 @@
       <description>Shows, focuses or hides the quick terminal.</description>
     </key>
     <key name="size-inc" type="as">
-      <default><![CDATA[[]]]></default>
+      <default><![CDATA[['<Control>Up']]]></default>
       <summary>Grow shortcut</summary>
-      <description>Keybinding that grows the focused terminal along its drop axis. Unset by default because the shell takes the combination for itself while it is set.</description>
+      <description>Keybinding that grows the focused terminal along its drop axis. Registered only while the terminal is on screen, so the combination stays with the rest of the desktop the rest of the time.</description>
     </key>
     <key name="size-dec" type="as">
-      <default><![CDATA[[]]]></default>
+      <default><![CDATA[['<Control>Down']]]></default>
       <summary>Shrink shortcut</summary>
-      <description>Keybinding that shrinks the focused terminal along its drop axis. Unset by default because the shell takes the combination for itself while it is set.</description>
+      <description>Keybinding that shrinks the focused terminal along its drop axis. Registered only while the terminal is on screen, so the combination stays with the rest of the desktop the rest of the time.</description>
     </key>
     <key name="size" type="i">
       <range min="10" max="100"/>

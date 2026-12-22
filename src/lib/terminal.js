@@ -72,9 +72,10 @@ function unpatchWorkspaceAnimation() {
 }
 
 export class QuickTerminal {
-    constructor({settings, launch}) {
+    constructor({settings, launch, onVisibility = null}) {
         this._settings = settings;
         this._launch = launch;
+        this._onVisibility = onVisibility;
         this._config = DEFAULT_CONFIG;
         this._client = null;
         this._window = null;
@@ -114,6 +115,19 @@ export class QuickTerminal {
             (display, window, op) => this._onGrabOpEnd(window, op));
         activeTerminals.add(this);
         patchWorkspaceAnimation();
+    }
+
+    // One place for the state so a change of visibility can be announced.
+    // The shortcuts that only exist while the terminal is on screen hang off
+    // this: a global combination for a window nobody can see would be taken
+    // away from every other application.
+    _setState(state) {
+        if (this._state === state)
+            return;
+        const was = this.visible;
+        this._state = state;
+        if (this.visible !== was)
+            this._onVisibility?.(this.visible);
     }
 
     get visible() {
@@ -193,18 +207,18 @@ export class QuickTerminal {
             if (window !== closing && this._client.ownsWindow(window)) {
                 this._attach(window);
                 if (visible === false) {
-                    this._state = 'hidden';
+                    this._setState('hidden');
                     this._setActorState(hiddenState(this._config.position, this._target));
                     actor.hide();
                     if (global.display.focus_window === window)
                         this._restoreFocus();
                 } else if (visible === true) {
-                    this._state = 'visible';
+                    this._setState('visible');
                     this._setActorState({x: 0, y: 0, opacity: 255});
                     actor.show();
                     this._syncHandle();
                 } else {
-                    this._state = actor.visible ? 'visible' : 'hidden';
+                    this._setState(actor.visible ? 'visible' : 'hidden');
                     if (this._state === 'visible')
                         this._syncHandle();
                 }
@@ -226,12 +240,12 @@ export class QuickTerminal {
             try {
                 client = this._launch();
             } catch (e) {
-                this._state = 'hidden';
+                this._setState('hidden');
                 console.warn(`Ghostty Quick Terminal: could not launch Ghostty: ${e.message}`);
                 return;
             }
             this._client = client;
-            this._state = 'launching';
+            this._setState('launching');
             client.onExit = () => this._onClientExit(client);
             return;
         }
@@ -259,7 +273,7 @@ export class QuickTerminal {
         if (focus && focus !== window)
             this._returnFocus = focus;
         const wasVisible = this.visible;
-        this._state = 'showing';
+        this._setState('showing');
         if (!wasVisible)
             this._setActorState(hiddenState(this._config.position, this._target));
         actor.show();
@@ -268,7 +282,7 @@ export class QuickTerminal {
             () => {
                 if (this._window !== window || this._state !== 'showing')
                     return;
-                this._state = 'visible';
+                this._setState('visible');
                 this._syncHandle();
             });
     }
@@ -278,7 +292,7 @@ export class QuickTerminal {
             return;
         const window = this._window;
         const actor = this._actor;
-        this._state = 'hiding';
+        this._setState('hiding');
         this._dragPercent = null;
         this._handle.hide();
         actor.remove_all_transitions();
@@ -304,7 +318,7 @@ export class QuickTerminal {
         } catch {
             // The actor can be disposed if the window closed mid-slide.
         }
-        this._state = 'hidden';
+        this._setState('hidden');
         this._restoreFocus();
     }
 
@@ -409,7 +423,7 @@ export class QuickTerminal {
                 return;
             global.window_manager.disconnect(this._mapId);
             this._mapId = 0;
-            this._state = 'hidden';
+            this._setState('hidden');
             this.show();
         });
     }
@@ -479,7 +493,7 @@ export class QuickTerminal {
         this._actor = null;
         this._target = null;
         this._returnFocus = null;
-        this._state = 'hidden';
+        this._setState('hidden');
     }
 
     _onClientExit(client) {
@@ -487,7 +501,7 @@ export class QuickTerminal {
             return;
         this._client = null;
         if (this._state === 'launching')
-            this._state = 'hidden';
+            this._setState('hidden');
     }
 
     _monitorIndex() {

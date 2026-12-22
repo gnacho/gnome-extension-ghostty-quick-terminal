@@ -536,6 +536,15 @@ press_combo() {
   [[ "$(ev 'Main.overview.visible ? "overview" : "desktop"')" == desktop ]] \
     || fail "the $1 combination opened the overview, so the shell owns it"
 }
+press_ctrl() {
+  for k in Control_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 1
+}
 ext_call Show >/dev/null
 sleep 2
 press_combo bracketright

@@ -47,18 +47,15 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         if (parked?.client.alive)
             this._terminal.adopt(parked.client, {visible: parked.visible});
         parked = null;
+            onVisibility: visible => this._syncVisibleShortcuts(visible),
 
         Main.wm.addKeybinding('toggle', this._settings,
             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
             () => this._terminal.toggle());
-        // Autorepeat is wanted here: holding the key resizes continuously.
-        Main.wm.addKeybinding('size-inc', this._settings,
-            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
-            () => this._terminal.adjustSize(SIZE_STEP));
-        Main.wm.addKeybinding('size-dec', this._settings,
-            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
-            () => this._terminal.adjustSize(-SIZE_STEP));
+        this._ghosttyConfig = DEFAULT_CONFIG;
+        this._applyConfig();
+        this._syncVisibleShortcuts(this._terminal.visible);
         Main.wm.addKeybinding('toggle-maximize', this._settings,
             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL,
             () => this._terminal.toggleMaximize());
@@ -94,8 +91,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._dbus.destroy();
         this._dbus = null;
         Main.wm.removeKeybinding('toggle');
-        Main.wm.removeKeybinding('size-inc');
-        Main.wm.removeKeybinding('size-dec');
+        this._syncVisibleShortcuts(false);
         Main.wm.removeKeybinding('toggle-maximize');
         this._settings.disconnect(this._maximizeChangedId);
         this._settings.disconnect(this._sizeChangedId);
@@ -172,6 +168,29 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                         this._terminal.show();
                     activateWindowAction(this._terminal.window, action);
                 },
+    // The resize shortcuts ship bound to Ctrl and the arrow keys, which is
+    // where a hand already is, and the shell can only take a combination
+    // from every application at once. So they exist for as long as the
+    // terminal is on screen and not a moment longer: hidden, Ctrl and the
+    // arrows belong to whatever the pointer is on.
+    _syncVisibleShortcuts(visible) {
+        if (visible === this._visibleShortcuts)
+            return;
+        this._visibleShortcuts = visible;
+        if (!visible) {
+            Main.wm.removeKeybinding('size-inc');
+            Main.wm.removeKeybinding('size-dec');
+            return;
+        }
+        // Autorepeat is wanted here: holding the key resizes continuously.
+        Main.wm.addKeybinding('size-inc', this._settings,
+            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            () => this._terminal.adjustSize(SIZE_STEP));
+        Main.wm.addKeybinding('size-dec', this._settings,
+            Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            () => this._terminal.adjustSize(-SIZE_STEP));
+    }
+
             });
             Main.panel.addToStatusArea(this.uuid, this._panelIcon);
         } else if (!wanted && this._panelIcon) {
