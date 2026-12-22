@@ -83,3 +83,5 @@ elsewhere.
   output named by connector, beyond what `quick-terminal-screen` covers.
 - Documented the grow and shrink shortcuts, including why they ship unset:
   a bound combination stops reaching applications.
+- Documented the optional panel icon on the configuration guide, the settings
+  reference and the components table.

@@ -43,6 +43,7 @@ or from the Extensions app.
 | Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
+| Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
 | Ghostty command | `ghostty` | The binary to launch |
 | Extra arguments | none | Appended to the Ghostty command line |
 

@@ -55,6 +55,13 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         settings.bind('size', size, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(size);
 
+        const panelIcon = new Adw.SwitchRow({
+            title: 'Panel icon',
+            subtitle: 'Adds a terminal button to the top bar',
+        });
+        settings.bind('panel-icon', panelIcon, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(panelIcon);
+
         const command = new Adw.EntryRow({title: 'Ghostty command'});
         settings.bind('ghostty-command', command, 'text', Gio.SettingsBindFlags.DEFAULT);
         group.add(command);

@@ -28,6 +28,11 @@
       <summary>Monitor</summary>
       <description>Monitor the terminal drops on: config follows quick-terminal-screen in the Ghostty config, focused uses the monitor of the focused window, primary and pointer force one of those, and any other value is a connector name such as DP-1. A connector that is not connected falls back to the Ghostty config.</description>
     </key>
+    <key name="panel-icon" type="b">
+      <default>false</default>
+      <summary>Panel icon</summary>
+      <description>Shows a terminal button in the top bar that toggles the quick terminal.</description>
+    </key>
     <key name="ghostty-command" type="s">
       <default>'ghostty'</default>
       <summary>Ghostty command</summary>

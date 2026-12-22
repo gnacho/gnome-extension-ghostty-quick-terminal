@@ -16,6 +16,8 @@ covered by unit tests run with `gjs`.
 | `lib/geometry.js` | Target rectangle, off-screen offset and open-edge handle math from work area, position and size. Pure. |
 | `lib/ghosttyConfig.js` | Parsing `ghostty +show-config` output into the quick-terminal settings. Pure. |
 | `lib/ghostty.js` | Launching Ghostty, loading its config, watching the config directory |
+| `lib/monitors.js` | Resolving the monitor setting against the shell's monitors and the Ghostty config, with a fallback when a named output is gone. Pure. |
+| `lib/panelIcon.js` | The optional top bar button that toggles the terminal |
 | `lib/resizeHandle.js` | The invisible open-edge drag strip and pointer pan gesture for live resizing |
 | `lib/terminal.js` | The window state machine: adopt, place, resize, show, hide, toggle, autohide |
 | `lib/wlclipboard.js` | Recognising `wl-copy` and `wl-paste` surfaces by title and process command line |

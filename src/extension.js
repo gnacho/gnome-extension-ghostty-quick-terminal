@@ -9,6 +9,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DBusApi} from './lib/dbus.js';
 import {SIZE_STEP} from './lib/geometry.js';
 import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
+import {PanelIcon} from './lib/panelIcon.js';
 import {QuickTerminal} from './lib/terminal.js';
 
 // The shell disables extensions when the screen locks. The Ghostty process
@@ -46,6 +47,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             () => this._terminal.replace());
         this._monitorChangedId = this._settings.connect('changed::monitor',
             () => this._terminal.replace());
+        this._panelIcon = null;
+        this._panelIconChangedId = this._settings.connect('changed::panel-icon',
+            () => this._syncPanelIcon());
+        this._syncPanelIcon();
         this._dbus = new DBusApi(this._terminal, () => this._reloadConfig());
         this._watcher = new ConfigWatcher(() => this._reloadConfig());
         this._reloadConfig();
@@ -65,6 +70,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         Main.wm.removeKeybinding('size-dec');
         this._settings.disconnect(this._sizeChangedId);
         this._settings.disconnect(this._monitorChangedId);
+        this._settings.disconnect(this._panelIconChangedId);
+        this._panelIcon?.destroy();
+        this._panelIcon = null;
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
         this._terminal = null;
         if (locked && client)
@@ -72,6 +80,17 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         else
             client?.terminate();
         this._settings = null;
+    }
+
+    _syncPanelIcon() {
+        const wanted = this._settings.get_boolean('panel-icon');
+        if (wanted && !this._panelIcon) {
+            this._panelIcon = new PanelIcon(() => this._terminal.toggle());
+            Main.panel.addToStatusArea(this.uuid, this._panelIcon);
+        } else if (!wanted && this._panelIcon) {
+            this._panelIcon.destroy();
+            this._panelIcon = null;
+        }
     }
 
     async _reloadConfig() {
