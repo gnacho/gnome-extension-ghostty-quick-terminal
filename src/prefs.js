@@ -276,6 +276,95 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
                     .lookup_value('display-name', GLib.VariantType.new('s'));
                 outputs.push({connector, displayName: name?.unpack() ?? null});
             }
+    // Ghostty knows its own themes, so it is asked rather than guessed.
+    // Measured at 35 to 54 milliseconds for 819 of them, paid once while
+    // the dialog is being built. Asked it cannot be, the row falls back to
+    // a text field: an empty picker would offer nothing at all.
+    _themeList(settings) {
+        try {
+            const proc = Gio.Subprocess.new(
+                [settings.get_string('ghostty-command'), '+list-themes', '--plain'],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            const [, stdout] = proc.communicate_utf8(null, null);
+            return proc.get_successful() ? parseThemes(stdout) : [];
+        } catch (error) {
+            console.debug(`ghostty-quick-terminal: no theme list: ${error.message}`);
+            return [];
+        }
+    }
+
+    // A searchable picker rather than a name to type, because Ghostty
+    // ignores a theme it does not know without saying so, and a typo in a
+    // text field looked exactly like a setting that did nothing.
+    _themeRow(settings, key, title, tooltip, names) {
+        if (names.length === 0) {
+            const entry = new Adw.EntryRow({title, tooltip_text: tooltip});
+            settings.bind(key, entry, 'text', Gio.SettingsBindFlags.DEFAULT);
+            return entry;
+        }
+
+        const headings = {
+            config: '',
+            builtin: _('From Ghostty'),
+            popular: _('Widely used'),
+            all: _('Everything else'),
+            missing: _('Not installed'),
+        };
+        const sections = themeSections(names, settings.get_string(key));
+        const values = themeValues(sections);
+        const models = Gio.ListStore.new(Gtk.StringList.$gtype);
+        const headers = new Map();
+        let first = 0;
+        for (const section of sections) {
+            headers.set(first, headings[section.key]);
+            first += section.items.length;
+            models.append(Gtk.StringList.new(section.items.map(
+                name => name === '' ? _('From the Ghostty config') : name)));
+        }
+
+        const row = new Adw.ComboRow({
+            title,
+            tooltip_text: tooltip,
+            model: Gtk.FlattenListModel.new(models),
+            expression: new Gtk.PropertyExpression(Gtk.StringObject, null, 'string'),
+            enable_search: true,
+        });
+
+        // The groups come from the sections of the model, which the search
+        // filter carries through, so a filtered list stays labelled.
+        const factory = new Gtk.SignalListItemFactory();
+        factory.connect('setup', (_factory, header) => {
+            header.child = new Gtk.Label({
+                xalign: 0,
+                css_classes: ['heading'],
+                margin_start: 12,
+                margin_top: 6,
+                margin_bottom: 6,
+            });
+        });
+        factory.connect('bind', (_factory, header) => {
+            const heading = headers.get(header.start) ?? '';
+            header.child.label = heading;
+            header.child.visible = heading !== '';
+        });
+        row.header_factory = factory;
+
+        const show = () => {
+            const at = values.indexOf(settings.get_string(key));
+            row.selected = at >= 0 ? at : 0;
+        };
+        show();
+        row.connect('notify::selected', () => {
+            const value = values[row.selected] ?? '';
+            if (value !== settings.get_string(key))
+                settings.set_string(key, value);
+        });
+        // The row and the settings both belong to the window being filled,
+        // so the handler goes when they do.
+        settings.connect(`changed::${key}`, show);
+        return row;
+    }
+
             if (outputs.length > 0)
                 return outputs;
         } catch {

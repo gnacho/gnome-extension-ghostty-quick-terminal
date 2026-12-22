@@ -281,5 +281,38 @@ eq(conflictMessage(null), '', 'no conflict says nothing');
 eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
     true, 'the message names the owner');
 
+// Themes. The listing carries a marker for where each one came from, and
+// a name can have brackets of its own, which is the case worth pinning.
+eq(parseThemes('Dracula (resources)\nNord (user)\n').join('|'), 'Dracula|Nord',
+    'the source marker is stripped');
+eq(parseThemes('Black Metal (Bathory) (resources)')[0], 'Black Metal (Bathory)',
+    'a name keeps the brackets that belong to it');
+eq(parseThemes('\n  \nNord (resources)\n').length, 1, 'blank lines are dropped');
+
+const listing = ['Builtin Dark', 'Builtin Light', 'Aardvark', 'Dracula', 'Nord', 'Zebra'];
+const sections = themeSections(listing);
+eq(sections.map(s => s.key).join('|'), 'config|builtin|popular|all',
+    'the groups are in order');
+eq(sections[0].items[0], '', 'the Ghostty config leads as the empty value');
+eq(sections[1].items.join('|'), 'Builtin Dark|Builtin Light',
+    'what Ghostty signs is pinned');
+eq(sections[2].items.join('|'), 'Dracula|Nord',
+    'only the widely used ones that are installed are pinned');
+eq(sections[3].items.join('|'), 'Aardvark|Zebra',
+    'the rest keeps the order Ghostty listed it in');
+eq(themeValues(sections).join('|'), '|Builtin Dark|Builtin Light|Dracula|Nord|Aardvark|Zebra',
+    'the flat values follow the groups');
+eq(themeSections(listing, 'Nord').map(s => s.key).includes('missing'), false,
+    'a theme that is installed needs no group of its own');
+const gone = themeSections(listing, 'Removed Theme');
+eq(gone[gone.length - 1].items.join('|'), 'Removed Theme',
+    'a theme that is gone is still offered so it is not dropped');
+eq(themeSections([]).map(s => s.key).join('|'), 'config',
+    'nothing listed leaves only the Ghostty config');
+eq(themeSections(['Nord', 'Nord']).map(s => s.items.length).join('|'), '1|1',
+    'a name listed twice is offered once');
+eq(POPULAR.length > 0 && POPULAR.every(name => name.trim() === name), true,
+    'the pinned names carry no stray spacing');
+
 print(failures === 0 ? 'all tests passed' : `${failures} failure(s)`);
 System.exit(failures === 0 ? 0 : 1);
