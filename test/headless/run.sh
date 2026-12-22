@@ -533,12 +533,50 @@ ext_settings reset size-dec
 ext_settings reset size
 step 'the resize shortcuts step the size only while focused'
 
-# Appearance settings must reach Ghostty as flags, before --config-file so
-# the pinned keys still win.
+# The appearance is a config file of its own, written by the extension and
+# passed before the pinned one so that file still wins. A change has to reach
+# the terminal that is already open: Ghostty reloads its files on SIGUSR2,
+# while the command line stays as it was started with.
+appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
+[[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
+grep -q '^gtk-tabs-location = top' "$appearance_conf" \
+  || fail "the default appearance file is not Ghostty's own: $(cat "$appearance_conf")"
+
+# A dark theme and then a light one, on the terminal that is already open.
+ext_call Show >/dev/null
+sleep 3
+ext_settings set theme "Builtin Dark"
+sleep 3
+gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+  --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/theme-dark.png" >/dev/null
+dark=$(strip_luminance "$sandbox/theme-dark.png")
+ext_settings set theme "Builtin Light"
+sleep 3
+gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+  --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/theme-light.png" >/dev/null
+light=$(strip_luminance "$sandbox/theme-light.png")
+grep -q '^theme = Builtin Light' "$appearance_conf" \
+  || fail "the theme did not reach the file: $(cat "$appearance_conf")"
+grep -q 'received SIGUSR2, reloading configuration' "$sandbox/shell.log" \
+  || fail 'Ghostty was never asked to reload its configuration'
+[[ "$light" -gt $((dark + 40)) ]] \
+  || fail "the theme did not change the open terminal: dark $dark, light $light"
+step "a theme change reaches the open terminal (luminance $dark then $light)"
+
 ext_settings set tab-bar bottom
 ext_settings set override-opacity true
 ext_settings set opacity 0.8
-ext_settings set theme Nord
+sleep 2
+python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wrong: $(cat "$appearance_conf")"
+import sys
+lines = [l for l in sys.argv[1].split('\n') if l and not l.startswith('#')]
+for key in ('gtk-tabs-location = bottom', 'window-show-tab-bar = always',
+            'background-opacity = 0.8', 'theme = Builtin Light'):
+    assert key in lines, (key, lines)
+print('headless: every appearance setting is in the file')
+PY_FILE
+
+# Restarting the terminal has to pass both files, appearance first.
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
 kill "$pid"
 sleep 2
@@ -546,21 +584,22 @@ ext_call Show >/dev/null
 sleep 5
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
 cmdline=$(tr '\0' '\n' < "/proc/$pid/cmdline")
-python3 - "$cmdline" <<'PY_FLAGS' || fail "appearance flags are missing or misordered: $cmdline"
+python3 - "$cmdline" "$appearance_conf" <<'PY_FLAGS' || fail "config files are missing or misordered: $cmdline"
 import sys
 args = sys.argv[1].split('\n')
-for flag in ('--gtk-tabs-location=bottom', '--window-show-tab-bar=always',
-             '--background-opacity=0.8', '--theme=Nord'):
-    assert flag in args, (flag, args)
-config = next(i for i, a in enumerate(args) if a.startswith('--config-file='))
-assert all(args.index(f) < config for f in ('--gtk-tabs-location=bottom', '--theme=Nord')), args
-print('headless: appearance flags on the command line, before --config-file')
+files = [a for a in args if a.startswith('--config-file=')]
+assert len(files) == 2, files
+# The appearance is optional, marked with a leading ?, because it lives in
+# the runtime directory and the terminal has to start without it.
+assert files[0] == f'--config-file=?{sys.argv[2]}', files
+assert files[1].endswith('quick-terminal.conf'), files
+print('headless: appearance file first, pinned file last')
 PY_FLAGS
 ext_settings reset tab-bar
 ext_settings reset override-opacity
 ext_settings reset opacity
 ext_settings reset theme
-step 'appearance settings reach Ghostty as flags'
+step 'appearance reaches Ghostty as its own config file'
 
 # A monitor setting naming an output that is not connected falls back to the
 # Ghostty config instead of leaving the terminal unplaced.

@@ -40,8 +40,10 @@ and checks the terminal moved, turns autohide on and checks that `wl-copy`
 completes without hiding the terminal while another window does hide it,
 turns the panel icon on and clicks it with a virtual pointer, presses the
 resize shortcuts with a virtual keyboard and checks a hidden terminal is
-left alone, reads the appearance flags off the running Ghostty process to
-see they land before `--config-file`, points the monitor setting at an
+left alone, changes the theme of the terminal that is already open and reads
+the luminance of its strip to see the reload reached it, reads the config
+files off the running Ghostty process to see the appearance comes before the
+pinned file, points the monitor setting at an
 output that is not connected, narrows the terminal to half its edge and
 checks each alignment puts it where it belongs, opens the preferences in
 their own process to catch an import or widget API that is not there,
