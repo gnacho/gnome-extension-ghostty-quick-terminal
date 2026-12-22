@@ -40,7 +40,7 @@ or from the Extensions app.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
-| Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
+| Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it. Pick one GNOME does not already use, since a combination it owns runs its own action instead; `<Super><Alt>Up` and `Down` are the overview shortcuts, for instance |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
 | Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |

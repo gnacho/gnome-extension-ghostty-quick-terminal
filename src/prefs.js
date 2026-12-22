@@ -23,8 +23,9 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         const group = new Adw.PreferencesGroup({
             title: 'Shortcuts',
             description: 'A shortcut set here is taken by the shell, so pick ' +
-                'combinations no application needs. The resize shortcuts only ' +
-                'act while the terminal is focused.',
+                'combinations no application needs and that GNOME does not ' +
+                'already use. The resize shortcuts only act while the ' +
+                'terminal is focused.',
         });
         group.add(this._shortcutRow(window, settings, 'toggle',
             'Toggle the terminal', 'Shows, focuses or hides the quick terminal'));

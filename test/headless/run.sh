@@ -459,6 +459,121 @@ has=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell
 ext_settings reset extra-args
 step 'windowless process is replaced on toggle'
 
+# The panel icon is off by default, appears with the setting and toggles the
+# terminal when clicked.
+ext_call Hide >/dev/null
+sleep 1
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
+  || fail 'panel icon is in the top bar while the setting is off'
+ext_settings set panel-icon true
+sleep 1
+icon=$(ev "(() => { const b = Main.panel.statusArea['$uuid']; if (!b) return 'absent'; const i = b.get_children().find(c => c.icon_name); return b.visible && i && i.icon_name === 'utilities-terminal-symbolic' ? 'ok' : 'odd'; })()")
+[[ "$icon" == ok ]] || fail "panel icon did not appear as expected: $icon"
+read -r icon_x icon_y <<<"$(ev "(() => { const b = Main.panel.statusArea['$uuid']; const [x, y] = b.get_transformed_position(); return [Math.round(x + b.width / 2), Math.round(y + b.height / 2)].join(' '); })()")"
+ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $icon_x, $icon_y); 'hover icon'" >/dev/null
+sleep 0.3
+ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.PRESSED); 'press icon'" >/dev/null
+sleep 0.2
+ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.RELEASED); "release icon"' >/dev/null
+sleep 3
+shown=$(terminal_shown)
+[[ "$shown" == "[true]" ]] || fail "clicking the panel icon did not show the terminal: $shown"
+ext_settings set panel-icon false
+sleep 1
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
+  || fail 'panel icon stayed in the top bar after the setting was turned off'
+step 'the panel icon appears, toggles the terminal and leaves cleanly'
+
+# Keyboard resize steps the size setting, and only while the terminal has
+# focus.
+ext_settings reset size
+# Combinations the shell does not already own. <Super><Alt>Up and Down are
+# shift-overview-up and down out of the box: binding those gets the overview
+# as well, and the resize bindings are NORMAL mode only, so the next key goes
+# nowhere.
+ext_settings set size-inc "['<Control><Alt>bracketright']"
+ext_settings set size-dec "['<Control><Alt>bracketleft']"
+sleep 1
+ev 'global.__testKbd = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE); "kbd"' >/dev/null
+press_combo() {
+  for k in Control_L Alt_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Alt_L Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 1
+  [[ "$(ev 'Main.overview.visible ? "overview" : "desktop"')" == desktop ]] \
+    || fail "the $1 combination opened the overview, so the shell owns it"
+}
+ext_call Show >/dev/null
+sleep 2
+press_combo bracketright
+grown=$(ext_settings get size)
+[[ "$grown" == "45" ]] || fail "the grow shortcut expected size 45, got $grown"
+press_combo bracketleft
+press_combo bracketleft
+shrunk=$(ext_settings get size)
+[[ "$shrunk" == "35" ]] || fail "the shrink shortcut expected size 35, got $shrunk"
+ext_call Hide >/dev/null
+sleep 2
+press_combo bracketright
+hidden_size=$(ext_settings get size)
+[[ "$hidden_size" == "35" ]] || fail "the shortcut resized a hidden terminal: $hidden_size"
+ext_settings reset size-inc
+ext_settings reset size-dec
+ext_settings reset size
+step 'the resize shortcuts step the size only while focused'
+
+# Appearance settings must reach Ghostty as flags, before --config-file so
+# the pinned keys still win.
+ext_settings set tab-bar bottom
+ext_settings set override-opacity true
+ext_settings set opacity 0.8
+ext_settings set theme Nord
+pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
+kill "$pid"
+sleep 2
+ext_call Show >/dev/null
+sleep 5
+pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
+cmdline=$(tr '\0' '\n' < "/proc/$pid/cmdline")
+python3 - "$cmdline" <<'PY_FLAGS' || fail "appearance flags are missing or misordered: $cmdline"
+import sys
+args = sys.argv[1].split('\n')
+for flag in ('--gtk-tabs-location=bottom', '--window-show-tab-bar=always',
+             '--background-opacity=0.8', '--theme=Nord'):
+    assert flag in args, (flag, args)
+config = next(i for i, a in enumerate(args) if a.startswith('--config-file='))
+assert all(args.index(f) < config for f in ('--gtk-tabs-location=bottom', '--theme=Nord')), args
+print('headless: appearance flags on the command line, before --config-file')
+PY_FLAGS
+ext_settings reset tab-bar
+ext_settings reset override-opacity
+ext_settings reset opacity
+ext_settings reset theme
+step 'appearance settings reach Ghostty as flags'
+
+# A monitor setting naming an output that is not connected falls back to the
+# Ghostty config instead of leaving the terminal unplaced.
+ext_settings set monitor DP-99
+sleep 2
+rect=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return {rect:[r.x,r.y,r.width,r.height], monitor:w.get_monitor()}; })())')
+python3 - "$rect" <<'PY_MON' || fail "unknown connector left the terminal unplaced: $rect"
+import json, sys
+d = json.loads(sys.argv[1])
+assert d['monitor'] == 0, d
+assert d['rect'][0] == 0 and d['rect'][2] == 1280, d
+PY_MON
+for value in focused primary pointer; do
+  ext_settings set monitor "$value"
+  sleep 1
+  mon=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_monitor()')
+  [[ "$mon" == "0" ]] || fail "monitor=$value placed the terminal on monitor $mon"
+done
+ext_settings reset monitor
+step 'the monitor setting resolves and falls back'
+
 # A missing Ghostty must be logged, not thrown. End the running terminal
 # first so the next toggle has to launch.
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')

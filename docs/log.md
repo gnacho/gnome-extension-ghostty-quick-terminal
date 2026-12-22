@@ -87,6 +87,18 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Confirmed the monitor lookup holds on both shell versions the metadata
+  claims: `meta_monitor_manager_get_monitor_for_connector`,
+  `meta_monitor_manager_get_monitors`, `meta_monitor_get_connector` and
+  `meta_monitor_get_display_name` are all in the Mutter 50 headers, and
+  introspection shows them on 51, so no version guard is needed.
+- Extended the headless harness over the new settings: the panel icon
+  appears, a pointer click on it shows the terminal and it leaves the top bar
+  cleanly; the resize shortcuts step the size while focused and leave a
+  hidden terminal alone; the appearance settings show up as Ghostty flags
+  before `--config-file`; and a connector that is not present still places
+  the terminal. Writing it surfaced that `<Super><Alt>Up` and `Down` are the
+  shell's own overview shortcuts, now said where the shortcuts are set.
 - Fixed two environment assumptions in the headless harness: it read the
   translated `State:` label from `gnome-extensions`, which fails on a
   non-English system, and it measured the workspace switch against the
