@@ -816,6 +816,38 @@ msgunfmt "$mo" | grep -q '^msgid "Preferences"' \
   || fail 'the installed catalogue does not carry the menu strings'
 step 'the Spanish catalogue is installed and compiled'
 
+# Ghostty binds ctrl+enter to toggle_fullscreen and ctrl+shift+n to
+# new_window, and neither can work on a window the shell places: the first
+# is undone at placement, the second opens a window with no decoration that
+# nothing then moves or closes. The pinned config unbinds both, so the keys
+# reach whatever is running in the terminal instead.
+pinned=$sandbox/data/gnome-shell/extensions/$uuid/quick-terminal.conf
+[[ -s "$pinned" ]] || fail "no pinned config at $pinned"
+# Asked of Ghostty through XDG_CONFIG_HOME rather than --config-file. That
+# flag does not work on +list-keybinds: it exits 1 with no output at all for
+# any file, even one holding a single comment, which makes "the binding is
+# gone" impossible to tell from "nothing came back" and is exactly the false
+# pass this step was written with the first time.
+probe=$(mktemp -d)
+mkdir -p "$probe/ghostty"
+cp "$pinned" "$probe/ghostty/config"
+stock=$(ghostty +list-keybinds) || fail 'ghostty +list-keybinds failed'
+unbound=$(XDG_CONFIG_HOME="$probe" ghostty +list-keybinds) \
+  || fail 'ghostty +list-keybinds failed with the pinned config'
+rm -rf "$probe"
+for combo in ctrl+enter ctrl+shift+n; do
+  grep -q "^keybind = $combo=" <<<"$stock" \
+    || fail "Ghostty no longer binds $combo, so there is nothing to unbind"
+  ! grep -q "^keybind = $combo=" <<<"$unbound" \
+    || fail "$combo is still bound: $(grep "^keybind = $combo=" <<<"$unbound")"
+done
+# The counts, so an empty answer cannot pass as two bindings removed.
+before=$(grep -c '^keybind' <<<"$stock")
+after=$(grep -c '^keybind' <<<"$unbound")
+[[ "$before" -gt 0 && $((before - after)) -eq 2 ]] \
+  || fail "the pinned config changed $((before - after)) bindings of $before, wanted 2"
+step 'the pinned config hands the keys it cannot honour back to the terminal'
+
 # A partial span covers part of the edge, where the alignment decides which
 # part. The monitor is 1280 wide, so half of it is 640.
 ext_settings set span 50
