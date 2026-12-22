@@ -22,7 +22,10 @@ changes every Ghostty window, which is the opposite of what was asked.
 
 Ghostty loads the user's config first, then the command line, then files
 passed with `--config-file`. The pinned `quick-terminal.conf` is passed that
-way precisely so a drop-down cannot lose the keys it needs.
+way precisely so a drop-down cannot lose the keys it needs. Measured on
+Ghostty 1.4.0 with a `command` key set to a different value in each place:
+the command line beat the user config, and the file passed with
+`--config-file` beat the command line.
 
 ## Decision
 
@@ -35,9 +38,13 @@ Each one has an off state that passes no flag at all, which keeps the
 Ghostty config in charge by default and keeps 0003 true for anyone who does
 not touch these.
 
-Top tabs are not offered. Ghostty draws them in the title bar and the
-drop-down runs with `window-decoration = none`, so the only placement that
-shows anything is `bottom`.
+Top tabs are not offered. Ghostty accepts only `top` and `bottom` for
+`gtk-tabs-location`, it draws top tabs in the title bar, and the pinned file
+sets `gtk-titlebar = false` where no flag can reach it, so `bottom` is the
+only placement that shows anything. A drop-down launched with
+`--gtk-tabs-location=bottom --window-show-tab-bar=always` on top of the
+pinned `window-decoration = none` was checked to show the bar along its
+bottom edge, translucent background included.
 
 ## Consequences
 
@@ -46,6 +53,9 @@ shows anything is `bottom`.
   so.
 - The window keeps `gtk-titlebar = false` and `window-decoration = none`
   from the pinned file in every case.
+- Theme names are case sensitive and a name Ghostty does not know is
+  ignored rather than fatal, so a typo costs the theme and not the
+  terminal.
 - Adding more appearance keys later is a flag and a setting, not a new
   mechanism, but each one is another place where the two configurations can
   disagree.

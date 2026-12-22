@@ -87,3 +87,8 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Checked the appearance flags against Ghostty 1.4.0: the command line beats
+  the user config and loses to the file passed with `--config-file`,
+  `gtk-tabs-location` takes `top` or `bottom` only, the bottom tab bar does
+  show on a window with no decoration, and an unknown theme name is ignored
+  instead of fatal. Noted the case sensitivity where the theme is set.

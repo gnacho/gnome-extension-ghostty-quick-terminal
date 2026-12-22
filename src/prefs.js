@@ -117,7 +117,11 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(override);
         group.add(opacity);
 
-        const theme = new Adw.EntryRow({title: 'Theme'});
+        const theme = new Adw.EntryRow({
+            title: 'Theme',
+            tooltip_text: 'A name from `ghostty +list-themes`, capitals ' +
+                'included. Ghostty ignores a name it does not know.',
+        });
         settings.bind('theme', theme, 'text', Gio.SettingsBindFlags.DEFAULT);
         group.add(theme);
         return group;

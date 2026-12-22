@@ -45,7 +45,7 @@ or from the Extensions app.
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
 | Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
 | Background opacity | off, 0.95 | Makes the drop-down translucent without touching `background-opacity` in the Ghostty config |
-| Theme | from the Ghostty config | A Ghostty theme for the quick terminal only |
+| Theme | from the Ghostty config | A Ghostty theme for the quick terminal only. Use a name from `ghostty +list-themes`, capitals included; a name Ghostty does not know is ignored and the terminal still opens |
 | Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
 | Ghostty command | `ghostty` | The binary to launch |
 | Extra arguments | none | Appended to the Ghostty command line |
