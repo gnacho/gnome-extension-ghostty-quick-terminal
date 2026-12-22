@@ -14,8 +14,13 @@ make test
 ```
 
 Runs `tests/run.js` under `gjs`. It covers the pure modules: geometry
-(including drag-handle rectangles and pointer/frame size percentages) and
-Ghostty config parsing. Add a case there whenever those modules change.
+(including drag-handle rectangles and pointer/frame size percentages),
+Ghostty config parsing, monitor resolution, the appearance flags and
+shortcut conflict matching. Add a case there whenever those modules change.
+
+`lib/desktopShortcuts.js` reads real GSettings, so it is not in that suite.
+It needs nothing from the shell, though, so it can be exercised straight
+from `gjs` against the schemas on the machine.
 
 ## Headless integration
 

@@ -40,7 +40,7 @@ or from the Extensions app.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
-| Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it. Pick one GNOME does not already use, since a combination it owns runs its own action instead; `<Super><Alt>Up` and `Down` are the overview shortcuts, for instance |
+| Grow and shrink shortcuts | none | Resize the focused terminal by 5 percent along its drop axis. Unset by default: while a combination is bound the shell keeps it for itself, so applications stop seeing it |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
 | Size | 40 percent | Height for top and bottom, width for left and right, both for center. Dragging the open edge or resizing via the window manager updates it |
 | Tab bar | hidden | Shows Ghostty's tab bar at the bottom of the drop-down. Top tabs are not offered: Ghostty draws them in the title bar, which this window has not |
@@ -48,6 +48,22 @@ or from the Extensions app.
 | Theme | from the Ghostty config | A Ghostty theme for the quick terminal only. Use a name from `ghostty +list-themes`, capitals included; a name Ghostty does not know is ignored and the terminal still opens |
 | Panel icon | off | Adds a terminal button to the top bar that toggles the drop-down with the pointer |
 | Ghostty command | `ghostty` | The binary to launch |
+
+### Shortcuts GNOME already answers to
+
+A combination the desktop already uses runs its own action, and whichever
+side the shell hands it to, the other one stops working. `<Super><Alt>Up`
+and `<Super><Alt>Down`, for instance, open the overview out of the box.
+
+Setting a shortcut here therefore checks what is already bound, in the
+window manager, shell, Mutter and media-keys schemas and in the custom
+shortcuts from the settings panel, and names the action that holds it. Doing
+it anyway is offered, since only you know which of the two you would rather
+keep, and the row keeps a warning next to a combination that is taken.
+
+The check reads the GSettings schemas, which is all the preferences can see
+from outside the shell. A shortcut an application grabs for itself, rather
+than registering it with GNOME, is not in there and cannot be reported.
 | Extra arguments | none | Appended to the Ghostty command line |
 
 Tab bar, opacity and theme reach Ghostty as command line flags, so a change

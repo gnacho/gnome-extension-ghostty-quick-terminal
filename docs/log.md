@@ -87,6 +87,22 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Setting a shortcut now says when the combination is already taken, naming
+  the action that holds it, and offers to take it over rather than doing so
+  quietly. The scan reads the window manager, shell, Mutter and media-keys
+  schemas plus the custom shortcuts, which is what preferences can reach
+  from outside the shell; an application that grabs a key for itself is not
+  visible there. Measured against this desktop: 196 actions, 102 of them
+  bound, with `<Super><Alt>Up` reported as the overview shortcut and
+  `<Alt><Super>Down` matching `<Super><Alt>Down` regardless of the order.
+  The scan is re-run on every change rather than cached, since a shortcut
+  can also be taken while the window is open; it measures 7 ms, and the
+  worst case, every row re-checking after one change, 63 ms.
+- Dropped `quick-terminal-space-behavior` from the settings after reading
+  what Ghostty does with it: the key is implemented on macOS only and on
+  Linux the behaviour is always `move`, which is what sticking the window
+  already gives. Honouring it here would make the extension behave
+  differently from Ghostty, which is the opposite of what ADR 0003 asks for.
 - Confirmed the monitor lookup holds on both shell versions the metadata
   claims: `meta_monitor_manager_get_monitor_for_connector`,
   `meta_monitor_manager_get_monitors`, `meta_monitor_get_connector` and

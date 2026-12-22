@@ -13,6 +13,13 @@ import {
 import {appearanceArgs} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {resolveMonitor} from '../src/lib/monitors.js';
+import {
+    conflictMessage,
+    findConflict,
+    humanizeKey,
+    isScannableKey,
+    KEYBINDING_SCHEMAS,
+} from '../src/lib/shortcutConflicts.js';
 
 let failures = 0;
 function eq(actual, expected, name) {
@@ -133,6 +140,35 @@ eq(quickTerminalSettings(parseShowConfig('quick-terminal-position = diagonal\nqu
     DEFAULT_CONFIG, 'invalid values fall back');
 eq(quickTerminalSettings(parseShowConfig('quick-terminal-animation-duration = 0')).animationMs, 0, 'zero disables animation');
 eq(quickTerminalSettings(parseShowConfig('quick-terminal-animation-duration = 9')).animationMs, 2000, 'duration is capped');
+
+// Shortcut conflicts. The normalizer here stands in for GTK, which is not
+// available in this runner: it only sorts the modifiers.
+const sortMods = accel => {
+    const mods = [...accel.matchAll(/<[^>]+>/g)].map(m => m[0]).sort().join('');
+    return mods + accel.replace(/<[^>]+>/g, '');
+};
+const owners = [
+    {label: 'Switch to workspace up', accelerators: ['<Control><Alt>Up']},
+    {label: 'Shift overview down', accelerators: ['<Super><Alt>Down']},
+    {label: 'Screenshot', accelerators: []},
+];
+eq(findConflict('<Control><Alt>bracketright', owners, sortMods), null, 'a free combination has no owner');
+eq(findConflict('<Alt><Super>Down', owners, sortMods),
+    {label: 'Shift overview down', accelerator: '<Super><Alt>Down'}, 'modifier order still matches');
+eq(findConflict('', owners, sortMods), null, 'an unset shortcut conflicts with nothing');
+eq(findConflict('<Control><Alt>Up', [{label: 'Empty', accelerators: undefined}], sortMods), null,
+    'a schema key with no value is skipped');
+eq(findConflict('<Control><Alt>Up', [{label: 'Blank', accelerators: ['']}], sortMods), null,
+    'a cleared desktop shortcut is not an owner');
+eq(humanizeKey('switch-to-workspace-up'), 'Switch to workspace up', 'key names read as actions');
+eq(humanizeKey('size-inc'), 'Size inc', 'our own keys read the same way');
+eq(humanizeKey(''), '', 'an empty key name stays empty');
+eq(isScannableKey('screenshot'), true, 'editable keys are scanned');
+eq(isScannableKey('screenshot-static'), false, 'vendor defaults are skipped');
+eq(KEYBINDING_SCHEMAS.includes('org.gnome.shell.keybindings'), true, 'the shell schema is scanned');
+eq(conflictMessage(null), '', 'no conflict says nothing');
+eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
+    true, 'the message names the owner');
 
 print(failures === 0 ? 'all tests passed' : `${failures} failure(s)`);
 System.exit(failures === 0 ? 0 : 1);

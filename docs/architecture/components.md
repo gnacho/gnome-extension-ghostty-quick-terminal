@@ -23,6 +23,8 @@ covered by unit tests run with `gjs`.
 | `lib/terminal.js` | The window state machine: adopt, place, resize, show, hide, toggle, autohide |
 | `lib/wlclipboard.js` | Recognising `wl-copy` and `wl-paste` surfaces by title and process command line |
 | `lib/dbus.js` | The `Toggle`, `Show`, `Hide` and `ReloadConfig` D-Bus methods |
+| `lib/shortcutConflicts.js` | Matching an accelerator against the actions that already answer to it, and the wording shown when one does. Pure. |
+| `lib/desktopShortcuts.js` | Reading the shortcuts GNOME and the settings panel have bound, out of the GSettings schemas. Gio and Gtk only, so it also runs outside the shell. |
 | `prefs.js` | The preferences window |
 | `schemas/` | The GSettings schema |
 | `quick-terminal.conf` | Ghostty keys pinned for the drop-down, passed with `--config-file` |

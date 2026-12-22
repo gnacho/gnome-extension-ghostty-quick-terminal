@@ -6,7 +6,12 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
+import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflicts.js';
+
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
+
+const SHORTCUT_KEYS = ['toggle', 'size-inc', 'size-dec'];
 
 export default class GhosttyQuickTerminalPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -38,13 +43,47 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
     _shortcutRow(window, settings, key, title, subtitle) {
         const row = new Adw.ActionRow({title, subtitle, activatable: true});
+        const warning = new Gtk.Image({
+            icon_name: 'dialog-warning-symbolic',
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
         const label = new Gtk.ShortcutLabel({disabled_text: 'Not set', valign: Gtk.Align.CENTER});
-        const sync = () => label.set_accelerator(settings.get_strv(key)[0] ?? '');
+        // A combination can also become taken while the window is open, by
+        // another row here or in the settings panel, so the warning is
+        // recomputed on every change rather than only when it is set.
+        const sync = () => {
+            const accelerator = settings.get_strv(key)[0] ?? '';
+            label.set_accelerator(accelerator);
+            const conflict = this._findConflict(accelerator, settings, key);
+            warning.visible = conflict !== null;
+            warning.tooltip_text = conflictMessage(conflict);
+        };
         sync();
-        settings.connect(`changed::${key}`, sync);
+        for (const other of SHORTCUT_KEYS)
+            settings.connect(`changed::${other}`, sync);
+        row.add_suffix(warning);
         row.add_suffix(label);
         row.connect('activated', () => this._captureShortcut(window, settings, key));
         return row;
+    }
+
+    // The other shortcuts in this window come first, so taking one of them
+    // is reported as such instead of pointing at a GNOME action.
+    _shortcutOwners(settings, exceptKey) {
+        const ours = SHORTCUT_KEYS
+            .filter(key => key !== exceptKey)
+            .map(key => ({
+                label: `“${humanizeKey(key)}” here`,
+                accelerators: settings.get_strv(key),
+            }));
+        return [...ours, ...desktopShortcutOwners()];
+    }
+
+    _findConflict(accelerator, settings, key) {
+        if (!accelerator)
+            return null;
+        return findConflict(accelerator, this._shortcutOwners(settings, key), normalizeAccelerator);
     }
 
     _terminalGroup(settings) {
@@ -208,11 +247,36 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             }
             if (!Gtk.accelerator_valid(keyval, mask))
                 return Gdk.EVENT_PROPAGATE;
-            settings.set_strv(key, [Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask)]);
+            const accelerator = Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask);
             dialog.close();
+            const conflict = this._findConflict(accelerator, settings, key);
+            if (conflict)
+                this._confirmConflict(parent, settings, key, accelerator, conflict);
+            else
+                settings.set_strv(key, [accelerator]);
             return Gdk.EVENT_STOP;
         });
         dialog.add_controller(controller);
+        dialog.present(parent);
+    }
+
+    // Taking a combination the desktop already answers to is allowed, since
+    // only the person at the keyboard knows which action they would rather
+    // keep, but it is never done without saying so.
+    _confirmConflict(parent, settings, key, accelerator, conflict) {
+        const dialog = new Adw.AlertDialog({
+            heading: 'Combination already in use',
+            body: conflictMessage(conflict),
+        });
+        dialog.add_response('cancel', 'Cancel');
+        dialog.add_response('replace', 'Set anyway');
+        dialog.set_response_appearance('replace', Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.set_default_response('cancel');
+        dialog.set_close_response('cancel');
+        dialog.connect('response', (_dialog, response) => {
+            if (response === 'replace')
+                settings.set_strv(key, [accelerator]);
+        });
         dialog.present(parent);
     }
 }
