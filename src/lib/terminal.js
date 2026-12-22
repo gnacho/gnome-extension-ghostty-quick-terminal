@@ -731,6 +731,10 @@ export class QuickTerminal {
     // While the terminal is above, a wl-clipboard surface can map without
     // ever receiving focus, and wl-copy then hangs. Hand it the focus.
     _watchClipboard(window) {
+        // Watching a window twice would leave the first watch's handlers
+        // connected with nobody holding their ids.
+        if (this._clipboardWatch.has(window))
+            return;
         const watch = {ids: [], cancellable: null};
         const check = () => {
             if (watch.cancellable || !looksLikeWlClipboard(window))

@@ -7,6 +7,10 @@ import GLib from 'gi://GLib';
 
 import {parseShowConfig, quickTerminalSettings} from './ghosttyConfig.js';
 
+// Patching the prototype belongs where it happens once, not inside a
+// function that is called on every config reload.
+Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
+
 // Application id of the quick terminal. Distinct from Ghostty's default so
 // the window never joins the user's regular Ghostty instance.
 export const APP_ID = 'is.abn.GhosttyQuickTerminal';
@@ -71,7 +75,6 @@ export class GhosttyClient {
 }
 
 export async function loadQuickTerminalConfig(command, cancellable) {
-    Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
     const proc = Gio.Subprocess.new(
         [command, '+show-config'],
         Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
