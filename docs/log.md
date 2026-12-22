@@ -87,6 +87,13 @@ elsewhere.
   reference and the components table.
 - Added decision record 0008 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
+- Checked whether plugging a monitor in or out needs its own handler now
+  that a setting can name a connector, since neither this extension nor the
+  other quick-terminal extensions listen for `monitors-changed`. It does
+  not: in Mutter `on_monitors_changed_internal` reloads the work areas,
+  which invalidates each workspace and emits `workareas-changed`
+  (`src/core/display.c` and `src/core/workspace.c` on 51.2), and that signal
+  already re-places the terminal. Said so where it is connected.
 - The harness opens the preferences for real, which took learning how GNOME
   hosts them: `org.gnome.Shell.Extensions` is a bus-activated `gjs` service
   that calls `Adw.init()` and builds an `Adw.PreferencesWindow` with no

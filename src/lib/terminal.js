@@ -99,6 +99,10 @@ export class QuickTerminal {
             (display, window) => this._onWindowCreated(window));
         this._focusId = global.display.connect('notify::focus-window',
             () => this._onFocusChanged());
+        // This also covers monitors being plugged or unplugged, which is
+        // what re-resolves a `monitor` setting naming a connector: Mutter
+        // reloads the work areas when the monitors change, and that is what
+        // emits this.
         this._workareasId = global.display.connect('workareas-changed',
             () => this._place());
         this._restackedId = global.display.connect('restacked',
