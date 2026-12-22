@@ -539,9 +539,24 @@ export class QuickTerminal {
         this._applyGeometry();
     }
 
+    // Mutter decides the geometry of a maximized or fullscreen window
+    // itself: constrain_maximization hands it the whole work area and
+    // overrules move_resize_frame (mutter core/constraints.c), so the size
+    // and the span would do nothing at all. Ghostty asks for either through
+    // its own `maximize` and `fullscreen` settings or its keybinds, so take
+    // the window back before placing it. Wayland has no partial
+    // maximization, which is why is_maximized is the whole test here.
+    _unconstrain() {
+        if (this._window.is_fullscreen())
+            this._window.unmake_fullscreen();
+        if (this._window.is_maximized())
+            this._window.unmaximize();
+    }
+
     // Wayland clients own their size, so keep asking until the frame
     // matches, then stop listening.
     _applyGeometry() {
+        this._unconstrain();
         if (sameRect(this._window.get_frame_rect(), this._target)) {
             this._disarmFixup();
             this._syncHandle();
@@ -578,6 +593,14 @@ export class QuickTerminal {
     _syncHandle() {
         if (!this._window || !this._actor || this._state !== 'visible' || this._handle.dragging)
             return;
+        // Maximized there is no size to drag: a drag would write one and the
+        // placement would hand the whole work area back, which is a control
+        // that looks broken. The resize shortcuts stand down for the same
+        // reason.
+        if (this._settings.get_boolean('maximize')) {
+            this._handle.hide();
+            return;
+        }
         const monitor = this._window.get_monitor();
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         const rect = this._window.get_frame_rect();
