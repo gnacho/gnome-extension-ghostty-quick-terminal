@@ -582,6 +582,24 @@ done
 ext_settings reset monitor
 step 'the monitor setting resolves and falls back'
 
+# A partial span covers part of the edge, where the alignment decides which
+# part. The monitor is 1280 wide, so half of it is 640.
+ext_settings set span 50
+for pair in 'start 0' 'center 320' 'end 640'; do
+  read -r alignment expected_x <<<"$pair"
+  ext_settings set alignment "$alignment"
+  sleep 2
+  spanned=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+  [[ "$spanned" == "[$expected_x,640]" ]] \
+    || fail "span 50 aligned $alignment expected [$expected_x,640], got $spanned"
+done
+ext_settings reset span
+ext_settings reset alignment
+sleep 2
+full=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$full" == "[0,1280]" ]] || fail "the default span is not the full width any more: $full"
+step 'a partial span is aligned on its edge'
+
 # The preferences run in their own process, so a broken import or a widget
 # API that is not there only shows up when they are opened for real. The
 # host is normally activated by the bus; starting it here keeps its log,

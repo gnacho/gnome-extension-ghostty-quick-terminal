@@ -42,8 +42,9 @@ turns the panel icon on and clicks it with a virtual pointer, presses the
 resize shortcuts with a virtual keyboard and checks a hidden terminal is
 left alone, reads the appearance flags off the running Ghostty process to
 see they land before `--config-file`, points the monitor setting at an
-output that is not connected, opens the preferences in their own process to
-catch an import or widget API that is not there,
+output that is not connected, narrows the terminal to half its edge and
+checks each alignment puts it where it belongs, opens the preferences in
+their own process to catch an import or widget API that is not there,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the
 extension and checks the terminal went with it. A screenshot lands under
