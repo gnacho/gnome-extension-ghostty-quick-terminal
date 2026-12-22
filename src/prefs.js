@@ -8,6 +8,9 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import {ALIGNMENTS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
+import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance.js';
+import {monitorLabel} from './lib/monitors.js';
+import {parseThemes, themeSections, themeValues} from './lib/themes.js';
 import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflicts.js';
 
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
@@ -90,7 +93,21 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     }
 
     _terminalGroup(settings) {
-        const group = new Adw.PreferencesGroup({title: 'Terminal'});
+        const group = new Adw.PreferencesGroup({title: _('Terminal')});
+        group.add(this._comboRow(settings, 'position', _('Position'),
+            _('Edge the terminal drops from'),
+            POSITIONS_WITH_CONFIG,
+            [_('From the Ghostty config'), _('Top'), _('Bottom'), _('Left'), _('Right'), _('Center')]));
+        group.add(this._comboRow(settings, 'autohide', _('Hide when it loses focus'),
+            _('Puts the terminal away as soon as another window takes the keyboard'),
+            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
+
+        const animation = Adw.SpinRow.new_with_range(-1, 2000, 10);
+        animation.title = _('Animation duration');
+        animation.subtitle = _('Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config');
+        settings.bind('animation', animation, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(animation);
+
         group.add(this._monitorRow(settings));
 
         const size = Adw.SpinRow.new_with_range(10, 100, 5);
@@ -144,11 +161,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         settings.bind('panel-icon', panelIcon, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(panelIcon);
 
-        const command = new Adw.EntryRow({title: 'Ghostty command'});
-        settings.bind('ghostty-command', command, 'text', Gio.SettingsBindFlags.DEFAULT);
-        group.add(command);
-
-        const args = new Adw.EntryRow({title: 'Extra arguments', show_apply_button: true});
+        const args = new Adw.EntryRow({title: _('Extra arguments'), show_apply_button: true});
         args.text = settings.get_strv('extra-args').join(' ');
         args.connect('apply', () => {
             try {
@@ -183,46 +196,109 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             () => settings.set_string('tab-bar', values[tabBar.selected]));
         group.add(tabBar);
 
-        const opacity = new Adw.SpinRow({
-            title: 'Background opacity',
-            adjustment: new Gtk.Adjustment({lower: 0.1, upper: 1, step_increment: 0.05}),
-            digits: 2,
+        const always = new Adw.SwitchRow({
+            title: _('Tab bar with a single tab'),
+            subtitle: _('Off brings it in as soon as there are two'),
         });
         const override = new Adw.SwitchRow({
-            title: 'Override the background opacity',
-            subtitle: 'Off keeps background-opacity from the Ghostty config',
+            title: _('Override the background opacity'),
+            subtitle: _('Off keeps background-opacity from the Ghostty config'),
         });
         settings.bind('override-opacity', override, 'active', Gio.SettingsBindFlags.DEFAULT);
-        settings.bind('opacity', opacity, 'value', Gio.SettingsBindFlags.DEFAULT);
-        settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
         group.add(override);
         group.add(opacity);
 
-        const theme = new Adw.EntryRow({
-            title: 'Theme',
-            tooltip_text: 'A name from `ghostty +list-themes`, capitals ' +
-                'included. Ghostty ignores a name it does not know.',
-        });
-        settings.bind('theme', theme, 'text', Gio.SettingsBindFlags.DEFAULT);
-        group.add(theme);
+        const fontSize = Adw.SpinRow.new_with_range(0, 72, 1);
+        fontSize.title = _('Font size');
+        fontSize.subtitle = _('Points; 0 takes the size from the Ghostty config');
+        settings.bind('font-size', fontSize, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(fontSize);
+
+        const padding = Adw.SpinRow.new_with_range(-1, 200, 1);
+        padding.title = _('Window padding');
+        padding.subtitle = _('Pixels between the text and the edge; -1 takes it from the Ghostty config');
+        settings.bind('padding', padding, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(padding);
+
+        group.add(this._comboRow(settings, 'cursor-style', _('Cursor'),
+            _('Shape of the cursor'), CURSOR_STYLES,
+            [_('From the Ghostty config'), _('Block'), _('Bar'), _('Underline'), _('Hollow block')]));
+        group.add(this._comboRow(settings, 'cursor-blink', _('Cursor blink'),
+            _('The Ghostty config also leaves it to whatever is running in the terminal'),
+            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
+        group.add(this._comboRow(settings, 'confirm-close', _('Confirm before closing'),
+            _('Asks before closing a tab or split with something still running in it'),
+            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
+        group.add(this._comboRow(settings, 'window-theme', _('Window theme'),
+            _('Which theme the window itself follows'), WINDOW_THEMES,
+            [_('From the Ghostty config'), _('From the background colour'), _('From the system'),
+                _('Light'), _('Dark'), _('Ghostty colours')]));
+
+        const themes = this._themeList(settings);
+        group.add(this._themeRow(settings, 'theme', _('Theme'),
+            _('Every theme Ghostty ships, searchable. The ones it signs itself come first, then a few widely used ones, and the rest stays alphabetical.'),
+            themes));
+        group.add(this._themeRow(settings, 'theme-dark', _('Dark theme'),
+            _('Filled in alongside the theme above, the terminal follows the system light and dark preference. Left empty, the theme above is used for both.'),
+            themes));
         return group;
     }
 
     // Connected outputs are offered by connector name. A name saved for an
     // output that is gone stays in the list, marked, so unplugging a monitor
     // does not silently rewrite the setting.
-    _monitorRow(settings) {
-        const values = ['config', 'focused', 'primary', 'pointer'];
-        const labels = ['From the Ghostty config', 'Focused window', 'Primary monitor', 'Monitor under the pointer'];
+    // Mutter publishes the name the Displays panel shows, which the
+    // preferences cannot ask the shell for from out here. GDK knows the
+    // outputs too but calls them by their marketing description, so it is
+    // the fallback rather than the source.
+    _outputs() {
+        try {
+            const reply = Gio.DBus.session.call_sync(
+                'org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig',
+                'org.gnome.Mutter.DisplayConfig', 'GetCurrentState', null, null,
+                Gio.DBusCallFlags.NONE, 2000, null);
+            const monitors = reply.get_child_value(1);
+            const outputs = [];
+            for (let i = 0; i < monitors.n_children(); i++) {
+                const monitor = monitors.get_child_value(i);
+                const [connector] = monitor.get_child_value(0).deep_unpack();
+                const name = monitor.get_child_value(2)
+                    .lookup_value('display-name', GLib.VariantType.new('s'));
+                outputs.push({connector, displayName: name?.unpack() ?? null});
+            }
+            if (outputs.length > 0)
+                return outputs;
+        } catch {
+            // Mutter not answering is not a reason to fail the dialog.
+        }
         const monitors = Gdk.Display.get_default().get_monitors();
+
+        const scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.1, 1, 0.05);
+        scale.hexpand = true;
+        scale.draw_value = true;
+        scale.value_pos = Gtk.PositionType.LEFT;
+        scale.digits = 2;
+        scale.width_request = 220;
+        for (const mark of [0.25, 0.5, 0.75])
+            scale.add_mark(mark, Gtk.PositionType.BOTTOM, null);
+        const opacity = new Adw.ActionRow({title: _('Background opacity')});
+        opacity.add_suffix(scale);
+        settings.bind('opacity', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
         for (let i = 0; i < monitors.get_n_items(); i++) {
             const monitor = monitors.get_item(i);
-            if (!monitor.connector)
-                continue;
-            values.push(monitor.connector);
-            labels.push(monitor.description
-                ? `${monitor.connector} (${monitor.description})`
-                : monitor.connector);
+            if (monitor.connector)
+                outputs.push({connector: monitor.connector, displayName: monitor.description});
+        }
+        return outputs;
+    }
+
+    _monitorRow(settings) {
+        const values = ['config', 'focused', 'primary', 'pointer'];
+        const labels = [_('From the Ghostty config'), _('Focused window'), _('Primary monitor'), _('Monitor under the pointer')];
+        for (const {connector, displayName} of this._outputs()) {
+            values.push(connector);
+            labels.push(monitorLabel(displayName, connector));
         }
         const current = settings.get_string('monitor');
         if (!values.includes(current)) {
@@ -321,3 +397,4 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         dialog.present(parent);
     }
 }
+        const outputs = [];

@@ -12,8 +12,10 @@ import {
     targetRect,
 } from '../src/lib/geometry.js';
 import {appearanceConfig} from '../src/lib/appearance.js';
-import {parseShowConfig, quickTerminalSettings, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
-import {resolveMonitor} from '../src/lib/monitors.js';
+import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
+import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
+import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
+import {WINDOW_ACTIONS, actionTarget} from '../src/lib/windowActions.js';
 import {
     conflictMessage,
     findConflict,
@@ -120,6 +122,30 @@ eq(resolveMonitor('primary', screens), 0, 'forced primary');
 eq(resolveMonitor('pointer', screens), 1, 'forced pointer');
 eq(resolveMonitor('HDMI-1', screens), 2, 'connector by name');
 eq(resolveMonitor('DP-9', screens), 0, 'unknown connector falls back to the config');
+
+// Two identical monitors share a display name, so the connector is not
+// decoration: it is the only thing telling them apart.
+eq(monitorLabel('Mi Monitor', 'DP-1'), 'Mi Monitor (DP-1)', 'an output is named as the desktop names it');
+eq(monitorLabel(null, 'DP-1'), 'DP-1', 'an output with no name is its connector');
+eq(monitorLabel('', 'HDMI-1'), 'HDMI-1', 'an empty name is no name');
+
+// Ghostty's menu. A window publishes its actions on the bus and Mutter keeps
+// the address, so the only thing worth testing here is that a window which
+// has not published them is reported as having none rather than crashing a
+// menu item.
+const gtkWindow = {
+    get_gtk_unique_bus_name: () => ':1.42',
+    get_gtk_window_object_path: () => '/is/abn/GhosttyQuickTerminal/window/1',
+};
+eq(actionTarget(gtkWindow),
+    {name: ':1.42', path: '/is/abn/GhosttyQuickTerminal/window/1'},
+    'a GTK window says where its actions are');
+eq(actionTarget(null), null, 'no window, no actions');
+eq(actionTarget({}), null, 'a window that is not a GTK application has none');
+eq(actionTarget({get_gtk_unique_bus_name: () => ':1.42', get_gtk_window_object_path: () => null}),
+    null, 'half an address is no address');
+eq(WINDOW_ACTIONS.every(a => /^[a-z-]+$/.test(a.action) && a.label.length > 0), true,
+    'every menu entry names an action and itself');
 eq(resolveMonitor('focused', {...screens, focused: -1}), 0, 'no focused window falls back to the config');
 eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index falls back to the config');
 eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');

@@ -10,6 +10,13 @@ export const POINTER = 'pointer';
 
 export const MONITOR_PREFERENCES = [FROM_CONFIG, FOCUSED, PRIMARY, POINTER];
 
+// How an output is named in the preferences. The display name is what
+// Mutter publishes for it, the same string the Displays panel shows, and two
+// identical monitors share it, so the connector always comes along.
+export function monitorLabel(displayName, connector) {
+    return displayName ? `${displayName} (${connector})` : connector;
+}
+
 function inRange(index, count) {
     return Number.isInteger(index) && index >= 0 && index < count;
 }
