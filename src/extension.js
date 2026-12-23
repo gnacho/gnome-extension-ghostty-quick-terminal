@@ -4,12 +4,13 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {appearanceConfig, chromeCss} from './lib/appearance.js';
 import {DBusApi} from './lib/dbus.js';
 import {SIZE_STEP} from './lib/geometry.js';
-import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig} from './lib/ghostty.js';
+import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTerminalConfig, windowUi} from './lib/ghostty.js';
+import {extendTabMenu, resourceOverlay} from './lib/tabMenu.js';
 import {DEFAULT_CONFIG, applyOverrides} from './lib/ghosttyConfig.js';
 import {PanelIcon} from './lib/panelIcon.js';
 import {activateWindowAction} from './lib/windowActions.js';
@@ -45,6 +46,9 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._cancellable = new Gio.Cancellable();
+        // Undefined until the binary has been read, null once it has been
+        // read and had nothing to give.
+        this._windowUi = undefined;
         // Set before the terminal exists: adopting a parked one makes it
         // visible straight away, and the callback fires from in there.
         this._visibleShortcuts = false;
@@ -54,7 +58,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 this._settings.get_string('ghostty-command'),
                 this.dir.get_child(OVERRIDES_FILE).get_path(),
                 this._settings.get_strv('extra-args'),
-                this._appearancePath())),
+                this._appearancePath()), this._tabMenuEnv()),
             onVisibility: visible => this._syncVisibleShortcuts(visible),
         });
         if (parked?.client.alive)
@@ -129,6 +133,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._overrideChangedIds = null;
         this._panelIcon?.destroy();
         this._panelIcon = null;
+        this._windowUi = undefined;
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
         this._terminal = null;
         if (locked && client)
@@ -159,6 +164,58 @@ export default class GhosttyQuickTerminalExtension extends Extension {
 
     _chromePath() {
         return this._appearancePath().replace(/\.conf$/, '.css');
+    }
+
+    _tabMenuPath() {
+        return this._appearancePath().replace(/\.conf$/, '-window.ui');
+    }
+
+    // The environment the terminal is launched with, which is where the tab
+    // menu has to be settled: a resource overlay is read once, when the
+    // process starts, so unlike the appearance this cannot reach a terminal
+    // that is already open. The preferences say as much.
+    //
+    // Anything that does not work out means launching with nothing added:
+    // the terminal is the point, and a menu item is not worth a window that
+    // fails to build.
+    _tabMenuEnv() {
+        if (!this._settings.get_boolean('tab-menu'))
+            return {};
+        try {
+            // Read from the binary once per enable. A Ghostty that is
+            // replaced underneath is a Ghostty whose running window came
+            // from the old one anyway.
+            if (this._windowUi === undefined) {
+                this._windowUi = windowUi(
+                    this._settings.get_string('ghostty-command'));
+            }
+            if (!this._windowUi)
+                return {};
+            const text = extendTabMenu(this._windowUi.text, _);
+            if (text === null)
+                return {};
+            const path = this._tabMenuPath();
+            const file = Gio.File.new_for_path(path);
+            this._makeRuntimeDir(file);
+            file.replace_contents(new TextEncoder().encode(text), null, false,
+                Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+            const overlay = resourceOverlay(this._windowUi.resource, path);
+            return overlay ? {G_RESOURCE_OVERLAYS: overlay} : {};
+        } catch (e) {
+            console.warn(`${this.uuid}: could not extend the tab menu: ${e.message}`);
+            return {};
+        }
+    }
+
+    // The runtime directory is swept between sessions, so every write into
+    // it has to be ready to make it again.
+    _makeRuntimeDir(file) {
+        try {
+            file.get_parent().make_directory_with_parents(null);
+        } catch (e) {
+            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
+                throw e;
+        }
     }
 
     // The CSS is a file of its own because `gtk-custom-css` takes a path,
@@ -202,12 +259,7 @@ export default class GhosttyQuickTerminalExtension extends Extension {
     _writeAppearance() {
         const path = this._appearancePath();
         const file = Gio.File.new_for_path(path);
-        try {
-            file.get_parent().make_directory_with_parents(null);
-        } catch (e) {
-            if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS))
-                throw e;
-        }
+        this._makeRuntimeDir(file);
         // The buttons only exist while the bar stands in for the title bar,
         // so with that off there is nothing for the CSS to reach.
         const tabBarButtons = this._settings.get_boolean('tab-bar-buttons');

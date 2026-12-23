@@ -246,10 +246,20 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         syncBar();
         settings.connect('changed::tab-bar', syncBar);
         settings.connect('changed::tab-bar-buttons', syncBar);
+        // Not tied to the rows above: the menu a tab opens is there whether
+        // or not the bar carries buttons, and the bar is where a drop-down
+        // with its tabs at the bottom invites the pointer.
+        const tabMenu = new Adw.SwitchRow({
+            title: _('Window actions on the tab menu'),
+            subtitle: _('Takes effect the next time the terminal starts'),
+            tooltip_text: _('A secondary click on a tab offers one item, Change Tab Title. This adds a new tab, the four splits, the command palette and the Ghostty config to it. Ghostty draws that menu itself, so the extension replaces the interface file the window is built from, which needs GLib’s gresource tool: without it the menu stays as Ghostty ships it.'),
+        });
+        settings.bind('tab-menu', tabMenu, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(always);
         group.add(buttons);
         group.add(controls);
         group.add(menu);
+        group.add(tabMenu);
 
         const override = new Adw.SwitchRow({
             title: _('Override the background opacity'),

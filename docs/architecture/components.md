@@ -20,6 +20,7 @@ covered by unit tests run with `gjs`.
 | `lib/monitors.js` | Resolving the monitor setting against the shell's monitors and the Ghostty config, with a fallback when a named output is gone. Pure. |
 | `lib/panelIcon.js` | The optional top bar button that toggles the terminal |
 | `lib/resizeHandle.js` | The invisible open-edge drag strip and pointer pan gesture for live resizing |
+| `lib/tabMenu.js` | Inserting the window actions into the interface file Ghostty builds its tab menu from, and the value the resource overlay takes. Pure. |
 | `lib/terminal.js` | The window state machine: adopt, place, resize, show, hide, toggle, autohide |
 | `lib/wlclipboard.js` | Recognising `wl-copy` and `wl-paste` surfaces by title and process command line |
 | `lib/dbus.js` | The `Toggle`, `Show`, `Hide` and `ReloadConfig` D-Bus methods |

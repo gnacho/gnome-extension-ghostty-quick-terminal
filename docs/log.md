@@ -358,3 +358,24 @@ elsewhere.
   optional chaining does not evaluate the arguments of a call it skips.
 - Took the npm security fixes in the ESLint chain, all of them development
   only: the extension declares no runtime dependencies at all.
+- Added decision record 0011 on extending the menu a tab opens, which
+  Ghostty ships with one item in it, by replacing the interface resource the
+  window is built from. The record carries the measurements the approach
+  rests on, including the one that settles whether GTK really reads the
+  replacement: renaming the menu's id in it makes GTK fail to build the
+  window and name that id, which it can only have learnt from the file the
+  extension wrote.
+- Noted on the same record which actions are left out and why, so nobody
+  adds them back: closing a tab, because Ghostty publishes a context action
+  for the clicked tab where it needs one and has none for closing, so the
+  menu would close the selected tab instead; and moving a tab, because there
+  is no action at all, only the keybinds.
+- Recorded here a translation defect the work uncovered, since it was silent
+  and would have bitten any string: the template was generated with
+  `--omit-header`, which leaves xgettext with no charset to write in and
+  drops every non-ASCII character out of the strings themselves. A tooltip
+  mentioning GLib came out with the apostrophe gone, so its msgid no longer
+  matched the source and gettext would have answered in English for ever,
+  with the catalogues checking out clean because both sides carried the same
+  mangled text. The template is now generated with a header that is thrown
+  away afterwards.

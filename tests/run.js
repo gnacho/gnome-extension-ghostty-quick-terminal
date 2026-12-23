@@ -16,6 +16,7 @@ import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} 
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
 import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
 import {WINDOW_ACTIONS, actionTarget} from '../src/lib/windowActions.js';
+import {TAB_MENU_SECTIONS, extendTabMenu, resourceOverlay} from '../src/lib/tabMenu.js';
 import {
     conflictMessage,
     findConflict,
@@ -389,6 +390,44 @@ eq(themeSections(['Nord', 'Nord']).map(s => s.items.length).join('|'), '1|1',
     'a name listed twice is offered once');
 eq(POPULAR.length > 0 && POPULAR.every(name => name.trim() === name), true,
     'the pinned names carry no stray spacing');
+
+// The tab menu, which is Ghostty's own interface file with items added. The
+// real file is read out of the installed binary, so the tests work on the
+// shape that matters rather than on a copy of it.
+const UI = '<interface><template class="GhosttyWindow"/>' +
+    '<menu id="tab_context_menu"><item><attribute name="label" translatable="yes">' +
+    'Change Tab Title\u2026</attribute><attribute name="action">' +
+    'win.prompt-context-tab-title</attribute></item></menu></interface>';
+const extended = extendTabMenu(UI);
+eq(extended.includes('win.prompt-context-tab-title'), true,
+    'the item Ghostty ships is still there');
+eq(extended.indexOf('Change Tab Title') < extended.indexOf('New Tab'), true,
+    'what Ghostty ships stays at the top, where its users look for it');
+eq(TAB_MENU_SECTIONS.flat().every(({action}) => extended.includes(`>${action}<`)), true,
+    'every action is written');
+eq(extended.includes('<attribute name="target">os-open</attribute>'), true,
+    'an action that takes a target gets one');
+eq(extended.includes('win.close-tab') || extended.includes('move-tab'), false,
+    'nothing points at an action the window does not publish for a clicked tab');
+eq(extendTabMenu(extended), extended,
+    'a file that already carries the items is left alone');
+eq(extendTabMenu('<interface><template class="GhosttyWindow"/></interface>'), null,
+    'a file without the menu is refused rather than guessed at');
+eq(extendTabMenu(null), null, 'nothing to patch is refused too');
+eq(extendTabMenu(UI, text => text === 'New Tab' ? 'Nueva pestaña' : text)
+    .includes('Nueva pestaña'), true, 'the labels go through gettext');
+eq(extendTabMenu(UI, () => 'a & b <c>').includes('a &amp; b &lt;c&gt;'), true,
+    'a label is escaped, since a translation is text and this is XML');
+const translatable = text => (text.match(/translatable=/g) ?? []).length;
+eq(translatable(extended), translatable(UI),
+    'the added labels leave nothing for GTK to look up in Ghostty\u2019s catalogue');
+eq(extendTabMenu('<menu id="tab_context_menu"><item/>'), null,
+    'a menu that is never closed is left alone rather than cut in half');
+eq(resourceOverlay('/com/x/window.ui', '/run/x.ui'), '/com/x/window.ui=/run/x.ui',
+    'the overlay names the resource and the file that replaces it');
+eq(resourceOverlay('/com/x/window.ui', '/run/a:b.ui'), null,
+    'a path with a colon cannot be expressed, since GIO reads colons as a list');
+eq(resourceOverlay('', '/run/x.ui'), null, 'no resource, no overlay');
 
 print(failures === 0 ? 'all tests passed' : `${failures} failure(s)`);
 System.exit(failures === 0 ? 0 : 1);
