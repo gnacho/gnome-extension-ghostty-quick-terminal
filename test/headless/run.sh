@@ -23,6 +23,8 @@ export XDG_CONFIG_HOME=$sandbox/config XDG_DATA_HOME=$sandbox/data XDG_CACHE_HOM
 # harness fails on a healthy extension.
 export LC_ALL=C LANGUAGE=
 export WAYLAND_DISPLAY=wayland-ghostty-test GNOME_SHELL_SESSION_MODE=user
+# gnome-extensions info translates its labels under non-English locales.
+export LC_ALL=C.UTF-8
 unset DISPLAY XDG_SESSION_ID XDG_SESSION_TYPE
 
 if [[ "${HEADLESS_INNER:-}" != 1 ]]; then
@@ -74,9 +76,15 @@ fail() {
 }
 step() { printf 'headless: %s\n' "$1"; }
 
-# Hiding is an actor hide now, not a minimise, so assert on actor visibility.
+# Hiding is not a minimise, so assert on actor visibility.
 terminal_shown() {
   ev 'JSON.stringify(global.get_window_actors().filter(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").map(a=>a.visible))'
+}
+# Other extensions, such as panels that react to nearby windows, go by
+# Mutter's window state rather than actors, so a hidden terminal must read as
+# hidden there too. Prints [is_hidden, showing_on_its_workspace] per window.
+terminal_mutter_state() {
+  ev 'JSON.stringify(global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").map(w=>[w.is_hidden(),w.showing_on_its_workspace()]))'
 }
 
 for _ in $(seq 1 30); do
@@ -146,12 +154,18 @@ visible=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/S
 [[ "$visible" == "(<false>,)" ]] || fail "Visible property is $visible after hide"
 focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : null')
 [[ "$focused" != "is.abn.GhosttyQuickTerminal" ]] || fail 'the hidden terminal kept keyboard focus'
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[true,false]]" ]] || fail "Mutter still reports the hidden terminal as showing: $mutter"
 step 'hidden again'
 
 ext_call Show >/dev/null
 sleep 2
 shown=$(terminal_shown)
 [[ "$shown" == "[true]" ]] || fail "expected the window actor to be shown again, got $shown"
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[false,true]]" ]] || fail "Mutter still reports the shown terminal as hidden: $mutter"
+focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : null')
+[[ "$focused" == "is.abn.GhosttyQuickTerminal" ]] || fail "the shown terminal did not take focus, got $focused"
 step 'shown again'
 
 # The overview rebuilds its window list when skip-taskbar flips. That flip is
@@ -239,6 +253,8 @@ ev 'global.workspace_manager.get_workspace_by_index(0).activate(global.get_curre
 sleep 1
 shown=$(terminal_shown)
 [[ "$shown" == "[false]" ]] || fail "hidden terminal actor became visible across workspace switch: $shown"
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[true,false]]" ]] || fail "Mutter reports the hidden terminal as showing after workspace switches: $mutter"
 focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : null')
 [[ "$focused" != "is.abn.GhosttyQuickTerminal" ]] || fail 'hidden terminal stole focus across workspace switch'
 gsettings set org.gnome.mutter dynamic-workspaces true
@@ -253,6 +269,8 @@ ev 'Main.screenShield.deactivate(false); "unlocked"' >/dev/null
 sleep 1
 shown=$(terminal_shown)
 [[ "$shown" == "[false]" ]] || fail "hidden terminal reappeared after lock/unlock: $shown"
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[true,false]]" ]] || fail "Mutter reports the hidden terminal as showing after lock/unlock: $mutter"
 visible=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/GhosttyQuickTerminal \
   --method org.freedesktop.DBus.Properties.Get is.abn.GhosttyQuickTerminal Visible)
 [[ "$visible" == "(<false>,)" ]] || fail "Visible property is $visible after hidden lock/unlock"
@@ -267,9 +285,54 @@ ev 'Main.screenShield.deactivate(false); "unlocked"' >/dev/null
 sleep 1
 shown=$(terminal_shown)
 [[ "$shown" == "[true]" ]] || fail "visible terminal without autohide disappeared after lock/unlock: $shown"
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[false,true]]" ]] || fail "Mutter reports the visible terminal as hidden after lock/unlock: $mutter"
 ext_call Hide >/dev/null
 sleep 1
 step 'lock/unlock preserves hidden and non-autohide visibility'
+
+# The terminal's process can have a second window. Whether parked visible or
+# hidden (with that window minimised so both are hidden), unlock must still
+# re-adopt the parked terminal and leave the other window alone.
+qt_windows='global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal")'
+ext_call Show >/dev/null
+sleep 2
+terminal_id=$(ev "String(${qt_windows}[0].get_id())")
+ev 'global.__testKbd = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE); "kbd"' >/dev/null
+sleep 0.3
+ev '(() => { const C = imports.gi.Clutter, t = imports.gi.GLib.get_monotonic_time(); for (const k of [C.KEY_Control_L, C.KEY_Shift_L, C.KEY_n]) global.__testKbd.notify_keyval(t, k, C.KeyState.PRESSED); for (const k of [C.KEY_n, C.KEY_Shift_L, C.KEY_Control_L]) global.__testKbd.notify_keyval(t, k, C.KeyState.RELEASED); return "new window"; })()' >/dev/null
+sleep 3
+count=$(ev "$qt_windows.length")
+[[ "$count" == 2 ]] || fail "expected a second window of the terminal's process, got $count"
+ev 'Main.screenShield.lock(false); "locked"' >/dev/null
+sleep 1
+ev 'Main.screenShield.deactivate(false); "unlocked"' >/dev/null
+sleep 1
+# [is the terminal, is_hidden, is_mapped_inhibited, is_on_all_workspaces, skip_taskbar]
+windows=$(ev "JSON.stringify($qt_windows.map(w=>[String(w.get_id())===\"$terminal_id\",w.is_hidden(),w.is_mapped_inhibited(),w.is_on_all_workspaces(),w.skip_taskbar]).sort())")
+[[ "$windows" == "[[false,false,false,false,false],[true,false,false,true,true]]" ]] || fail "unlock adopted the wrong window while visible: $windows"
+ext_call Hide >/dev/null
+sleep 1
+ev "$qt_windows.find(w=>String(w.get_id())!==\"$terminal_id\").minimize(); 'minimized'" >/dev/null
+sleep 1
+ev 'Main.screenShield.lock(false); "locked"' >/dev/null
+sleep 1
+ev 'Main.screenShield.deactivate(false); "unlocked"' >/dev/null
+sleep 1
+# [is the terminal, is_hidden, is_mapped_inhibited, is_on_all_workspaces]
+windows=$(ev "JSON.stringify($qt_windows.map(w=>[String(w.get_id())===\"$terminal_id\",w.is_hidden(),w.is_mapped_inhibited(),w.is_on_all_workspaces()]).sort())")
+[[ "$windows" == "[[false,true,false,false],[true,true,true,true]]" ]] || fail "unlock adopted the wrong window of the terminal's process: $windows"
+ext_call Show >/dev/null
+sleep 2
+focused=$(ev 'String(global.display.focus_window?.get_id())')
+[[ "$focused" == "$terminal_id" ]] || fail "Show after unlock focused window $focused, not the terminal $terminal_id"
+ev "$qt_windows.find(w=>String(w.get_id())!==\"$terminal_id\").delete(global.get_current_time()); 'closed'" >/dev/null
+sleep 2
+count=$(ev "$qt_windows.length")
+[[ "$count" == 1 ]] || fail "the second window of the terminal's process did not close: $count"
+ext_call Hide >/dev/null
+sleep 1
+step 'unlock re-adopts the parked terminal next to a second window'
 
 # Focus returns to the window that had it before the terminal was shown.
 ghostty --gtk-single-instance=false --class=is.abn.Bystander > /dev/null 2>&1 &
@@ -443,6 +506,8 @@ ev 'Main.screenShield.deactivate(false); "unlocked"' >/dev/null
 sleep 1
 shown=$(terminal_shown)
 [[ "$shown" == "[false]" ]] || fail "autohide terminal reappeared after lock/unlock: $shown"
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[true,false]]" ]] || fail "Mutter reports the autohide terminal as showing after lock/unlock: $mutter"
 focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : null')
 [[ "$focused" != "is.abn.GhosttyQuickTerminal" ]] || fail 'autohide terminal kept focus after lock/unlock'
 step 'autohide terminal stays hidden after lock/unlock'
@@ -1173,11 +1238,22 @@ visible=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/S
 ext_settings reset ghostty-command
 step 'missing Ghostty is reported and recovers'
 
+# Disabling outside a lock ends a hidden terminal without showing it again.
+ext_call Toggle >/dev/null
+sleep 5
+ext_call Hide >/dev/null
+sleep 1
+mutter=$(terminal_mutter_state)
+[[ "$mutter" == "[[true,false]]" ]] || fail "terminal not hidden before disable: $mutter"
+pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
+ev 'globalThis.qtShownOnDisable = 0; global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").connect("shown", () => globalThis.qtShownOnDisable++); "armed"' >/dev/null
 gnome-extensions disable "$uuid"
 sleep 2
 left=$(ev 'JSON.stringify(global.get_window_actors().map(a=>a.meta_window.get_gtk_application_id()))')
 [[ "$left" != *GhosttyQuickTerminal* ]] || fail "window survived disable: $left"
-step 'disable ended the terminal'
+if kill -0 "$pid" 2>/dev/null; then fail "Ghostty $pid survived disable"; fi
+[[ "$(ev 'globalThis.qtShownOnDisable')" == 0 ]] || fail 'hidden terminal was shown again during disable'
+step 'disable ended the hidden terminal without showing it'
 
 # Same reason as the catalogue step, and this one mattered more: a SIGPIPE
 # here comes back as a false `if`, so a session full of extension errors
@@ -1186,6 +1262,11 @@ errors=$(grep -A3 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log"
 if grep -qE "$uuid|GhosttyQuickTerminal" <<<"$errors"; then
   grep -B2 -A6 -E "$uuid|GhosttyQuickTerminal" <<<"$errors" >&2
   fail 'shell log has errors from the extension'
+fi
+# Mutter's own assertion on an unbalanced uninhibit names no extension.
+if grep -q 'mapped_inhibit_count' "$sandbox/shell.log"; then
+  grep 'mapped_inhibit_count' "$sandbox/shell.log" | head -5 >&2
+  fail 'unbalanced mapped inhibit'
 fi
 step 'no extension errors in the shell log'
 printf 'headless: ok\n'

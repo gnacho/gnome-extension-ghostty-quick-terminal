@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1](https://github.com/abn/gnome-extension-ghostty-quick-terminal/compare/v0.2.0...v0.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* hide the terminal by inhibiting its mapped state ([a03ff7a](https://github.com/abn/gnome-extension-ghostty-quick-terminal/commit/a03ff7ad5a7150d6f8c031f3d01522ad6485407b))
+* pin C.UTF-8 locale in headless test harness ([c38423f](https://github.com/abn/gnome-extension-ghostty-quick-terminal/commit/c38423fa1eedaa965ef9093d0a3b02a0bb105659))
+* preserve parked window identity across locks ([6c0d2ef](https://github.com/abn/gnome-extension-ghostty-quick-terminal/commit/6c0d2ef6eeb6c2a6bdaf2a975717de32cf6580ac))
+
 ## [0.2.0](https://github.com/abn/gnome-extension-ghostty-quick-terminal/compare/v0.1.0...v0.2.0) (2026-11-24)
 
 

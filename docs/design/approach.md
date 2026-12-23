@@ -49,32 +49,39 @@ setting so the new extent persists across toggles and locks.
 
 ## Visibility
 
-Showing reveals the window actor, activates the window, and eases the actor's
-translation from off-screen to zero. Hiding eases it back off-screen and then
-hides the actor. Nothing is minimised: Mutter refuses to minimise a window
-that is hidden from the window list, and lifting that for the call flips
-`skip-taskbar`, which makes the overview rebuild its window list and can
-reach objects the overview has already disposed. Hiding the actor leaves
-`skip-taskbar` set once, at adoption, and never touched again. Focus returns
-to the window on the active workspace that had it before the terminal was
-shown, or to the most recent eligible window on that workspace, clearing input
-focus when none exists so hiding never switches workspaces. Both directions
-use Clutter transitions on
-the actor, so nothing runs when no animation is in flight. See
-[0004](../adr/0004-hide-by-hiding-the-actor.md).
+Showing lifts the window's mapped-state inhibit, so Mutter shows the window
+and its actor again, activates the window, and eases the actor's translation
+from off-screen to zero. Hiding eases it back off-screen and then inhibits
+the window's mapped state, which Mutter handles much like minimising: the
+window stops showing on its workspace, its actor is hidden and stays hidden,
+and it cannot take focus. Unlike minimising, transient dialogs of the window
+are not hidden with it. The rest of the shell and other extensions read that
+state, so a hidden
+terminal does not count as a window on screen, for instance for a panel that
+changes its look while a window touches it. Nothing is minimised: Mutter
+refuses to minimise a window that is hidden from the window list, and lifting
+that for the call flips `skip-taskbar`, which makes the overview rebuild its
+window list and can reach objects the overview has already disposed.
+`skip-taskbar` is set once, at adoption, and never touched again. Focus
+returns to the window on the active workspace that had it before the terminal
+was shown, or to the most recent eligible window on that workspace, clearing
+input focus when none exists so hiding never switches workspaces. Both
+directions use Clutter transitions on the actor, so nothing runs when no
+animation is in flight. See [0004](../adr/0004-hide-by-hiding-the-actor.md)
+and [0008](../adr/0008-hide-by-inhibiting-the-mapped-state.md).
 
-Because the window stays mapped and unminimised while hidden, Mutter's
-`sync_visibility` paths can show its actor again on workspace switches or actor
-thaws. The extension guards actor visibility while the state is hidden and hands
-away input focus if it ever lands on the hidden window.
+Mutter will not focus a hidden window. Until it applies the hide, the
+extension moves focus away if it lands on the terminal.
 
 The workspace switch animation builds clones of window actors on all
-workspaces. Because a clone overrides the source actor's visibility,
-transform and opacity, the hidden terminal would normally be drawn over
-workspace transitions. Degenerate 0x0 clipping causes NaN calculations and
-corrupts Mutter damage tracking. Instead, the extension hooks
+workspaces and shows each clone only while its window is showing, so the
+hidden terminal's clone would stay hidden. A clone overrides the source
+actor's own visibility, transform and opacity, so hiding only the actor was
+not enough, and degenerate 0x0 clipping causes NaN calculations and corrupts
+Mutter damage tracking. The extension hooks
 `WorkspaceGroup._shouldShowWindow` to filter the hidden terminal out of
-cloning entirely, while letting it ride along transitions when visible. See
+cloning entirely, so no clone is built, while letting it ride along
+transitions when visible. See
 [0006](../adr/0006-filter-hidden-terminal-from-workspace-animation.md).
 
 ## Focus
@@ -94,8 +101,9 @@ the extension focuses `wl-clipboard` surfaces as they appear.
 ## Lock and disable
 
 Disabling the extension normally ends the Ghostty process. When the shell
-disables extensions because the screen locked, the process and its visibility
-are kept across the lock. A hidden terminal, or a visible one with
-`quick-terminal-autohide` enabled, stays hidden on lock and re-adopts as hidden
-on unlock, so running jobs survive a lock without bringing a dismissed
-terminal back into the foreground.
+disables extensions because the screen locked, the process, its visibility and
+its window id are kept across the lock. A hidden terminal, or a visible one
+with `quick-terminal-autohide` enabled, stays hidden on lock and re-adopts as
+hidden on unlock, and keeping the window id makes unlock re-adopt the quick
+terminal rather than another window of the same Ghostty process, whether
+parked visible or hidden.

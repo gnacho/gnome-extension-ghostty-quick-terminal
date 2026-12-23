@@ -21,7 +21,10 @@ submission. Sources:
   keybinding.
 - Never disable selectively. The one sanctioned survivor in this project
   is the Ghostty client parked across a screen lock; the reason is written
-  next to the code, and re-adoption on enable is the recovery path.
+  next to the code, and re-adoption on enable is the recovery path. The
+  mapped inhibit on a hidden terminal also outlives `disable()`, but only
+  until the process terminated right after takes its window down; lifting
+  it first would show the terminal while the process exits.
 - Each class cleans up what it created. Do not spread creation in one
   class and teardown in another.
 - Keep timeout removal next to timeout creation. A function that can run
@@ -101,4 +104,5 @@ submission. Sources:
   uploading. Remove any comment that reads as a prompt or an AI marker.
 - Reviewers may approve without testing, so correctness rests on
   `make check` and `make test/headless`, not on the review.
-- Expect to explain the spawned process and the lock-screen parking.
+- Expect to explain the spawned process, the lock-screen parking, and why
+  a hidden window keeps its mapped inhibit until its process exits.

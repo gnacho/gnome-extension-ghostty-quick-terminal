@@ -33,10 +33,13 @@ Boots an isolated GNOME Shell in headless mode on a private session bus,
 with its own config, data and cache directories so nothing touches your
 session. It installs the built extension there, enables it, calls the D-Bus
 `Toggle` method, checks that a Ghostty window owned by the extension sits at
-the expected rectangle, hides and shows it again, switches workspaces and locks
-the screen to check visibility is preserved, verifies focus restoration never
-switches workspaces, drags the open edge and triggers a window-manager resize to
-check `size` persists across hide and show, changes the Ghostty config
+the expected rectangle, hides and shows it again, checking each time that
+Mutter itself reports the window hidden, then showing and focused, switches
+workspaces and locks the screen to check visibility is preserved, also with a
+second window in the terminal's process, both visible and hidden with the
+other window minimised, verifies focus restoration never switches workspaces,
+drags the open edge and triggers a window-manager resize to check `size`
+persists across hide and show, changes the Ghostty config
 and checks the terminal moved, turns autohide on and checks that `wl-copy`
 completes without hiding the terminal while another window does hide it,
 turns the panel icon on and clicks it with a virtual pointer, presses the
@@ -44,12 +47,15 @@ resize shortcuts with a virtual keyboard and checks a hidden terminal is
 left alone, changes the theme of the terminal that is already open and reads
 the luminance of its strip to see the reload reached it, reads the config
 files off the running Ghostty process to see the appearance comes before the
-pinned file, points the monitor setting at an
+pinned file, presses the tab overview shortcut at Ghostty itself and measures
+the screen to see the grid of tabs open and Escape close it, points the
+monitor setting at an
 output that is not connected, narrows the terminal to half its edge and
 checks each alignment puts it where it belongs, maximizes it and checks the
 size and span it goes back to were never touched, maximizes the window
 behind the extension's back and checks it is taken back, drives the maximize
-shortcut, clicks the panel icon with both buttons to see the primary one
+shortcut, presses the default toggle shortcut to see the terminal come and
+go, clicks the panel icon with both buttons to see the primary one
 toggles the terminal and the secondary opens the menu with its items,
 asks the window where its actions are and calls `org.gtk.Actions`
 there to see the six the panel menu offers are published, presses the
@@ -60,8 +66,8 @@ back, checks the Spanish catalogue survived packing, opens the preferences in
 their own process to catch an import or widget API that is not there,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the
-extension and checks the terminal went with it. A screenshot lands under
-`build/headless/`.
+extension with the terminal hidden and checks the terminal went with it
+without being shown again. A screenshot lands under `build/headless/`.
 
 The private environment is exported before the session bus starts. That
 matters: services the bus activates, dconf above all, inherit it, and

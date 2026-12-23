@@ -76,9 +76,21 @@ elsewhere.
 - Added an invisible open-edge drag handle and window-manager resize listener
   so resizing the quick terminal updates and persists `size`.
 
+## 2026-12-02
+
+- Documented on the approach page that the terminal is hidden by inhibiting
+  its window's mapped state, after other extensions were found treating the
+  hidden terminal as a window on screen, such as a panel that stayed opaque
+  because the hidden frame touched it.
+- Added decision record 0008 on hiding by inhibiting the mapped state,
+  superseding the actor hide in 0004.
+- Noted in the testing guide that the harness checks Mutter's own hidden state,
+  re-adoption on unlock next to a minimised second window of the terminal's
+  process, and that disabling ends a hidden terminal without showing it again.
+
 ## 2026-12-22
 
-- Added decision record 0010 on the preferences overriding the Ghostty
+- Added decision record 0011 on the preferences overriding the Ghostty
   config, which amends 0003. Position, autohide and the animation describe a
   window Ghostty does not draw, and the only way to change them was editing
   the file that configures every other Ghostty window too. They are settings
@@ -232,7 +244,7 @@ elsewhere.
   a bound combination stops reaching applications.
 - Documented the optional panel icon on the configuration guide, the settings
   reference and the components table.
-- Added decision record 0008 on appearance overrides reaching Ghostty on the
+- Added decision record 0009 on appearance overrides reaching Ghostty on the
   command line, and documented the tab bar, opacity and theme settings.
 - Reviewing the branch against Ghostty's own settings turned up a defect that
   had nothing to do with the review: `maximize = true` or `fullscreen = true`
@@ -332,13 +344,18 @@ elsewhere.
   `gtk-tabs-location` takes `top` or `bottom` only, the bottom tab bar does
   show on a window with no decoration, and an unknown theme name is ignored
   instead of fatal. Noted the case sensitivity where the theme is set.
+- Kept the parked window id across screen locks so unlock re-adopts the quick
+  terminal instead of another window of the same Ghostty process, whether
+  parked visible or hidden.
+- Updated the testing guide to cover both visible and hidden multi-window
+  lock/unlock checks.
 
 ## 2026-12-23
 
 - Audited the source for quality, security and waste, and recorded what the
   audit found on the pages that own each subject rather than in a report
   nobody reads.
-- Documented on decision record 0009 that a value written into the generated
+- Documented on decision record 0010 that a value written into the generated
   config file has to be one line, after finding that a theme name carrying a
   newline wrote a directive of its own into it. `command` is one of the
   directives Ghostty takes and it is the program the terminal runs, so the
@@ -358,7 +375,7 @@ elsewhere.
   optional chaining does not evaluate the arguments of a call it skips.
 - Took the npm security fixes in the ESLint chain, all of them development
   only: the extension declares no runtime dependencies at all.
-- Added decision record 0011 on extending the menu a tab opens, which
+- Added decision record 0012 on extending the menu a tab opens, which
   Ghostty ships with one item in it, by replacing the interface resource the
   window is built from. The record carries the measurements the approach
   rests on, including the one that settles whether GTK really reads the
@@ -401,7 +418,7 @@ elsewhere.
   four splits went, since the button beside the new tab one opens all four
   from the same bar, and the Ghostty configuration went with them. In their
   place, Preferences, which is the first item here pointing at no Ghostty
-  action at all. Decision record 0011 carries the reasoning and the
+  action at all. Decision record 0012 carries the reasoning and the
   measurements, including why ddterm can do this plainly and this cannot.
 - Pinned `wait-after-command` off in `quick-terminal.conf` for that item.
   Measured: with it on the window running the command stays, and a second

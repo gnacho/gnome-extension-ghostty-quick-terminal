@@ -2,10 +2,14 @@
 type: Decision
 title: Hide by hiding the actor, not by minimising
 description: Why the quick terminal is hidden by hiding its compositor actor instead of minimising, and what that reverses from 0002.
-status: accepted
+status: superseded
 ---
 
 # Hide by hiding the actor, not by minimising
+
+> Superseded by [0008](0008-hide-by-inhibiting-the-mapped-state.md), which
+> hides the window by inhibiting its mapped state. The reasons not to
+> minimise still hold.
 
 ## Context
 

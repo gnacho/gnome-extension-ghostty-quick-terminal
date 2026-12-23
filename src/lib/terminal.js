@@ -86,7 +86,6 @@ export class QuickTerminal {
         this._unmanagedId = 0;
         this._sizeChangedId = 0;
         this._posChangedId = 0;
-        this._actorVisibleId = 0;
         this._actorDestroyId = 0;
         this._mapId = 0;
         this._dragPercent = null;
@@ -146,6 +145,10 @@ export class QuickTerminal {
         return this._window;
     }
 
+    get windowId() {
+        return this._window ? this._window.get_id() : null;
+    }
+
     ownsWindow(window) {
         if (!window)
             return false;
@@ -190,40 +193,49 @@ export class QuickTerminal {
     }
 
     // Adopts a client launched earlier, for instance before a screen lock.
-    adopt(client, {visible} = {}) {
+    adopt(client, {visible, windowId} = {}) {
         this._client = client;
         client.onExit = () => this._onClientExit(client);
-        this._adoptOwnedWindow(null, {visible});
+        this._adoptOwnedWindow(null, {visible, windowId});
     }
 
-    // Takes the first window the client owns, if any. Used after a lock and
-    // when the current window closes while the process has another one.
+    // Takes the window the client owns, preferring the parked window id, then
+    // an inhibited window, then the first owned window left. Used after a lock
+    // and when the current window closes while the process has another one.
     // A window that is on its way out is still listed at that moment.
-    _adoptOwnedWindow(closing = null, {visible} = {}) {
+    _adoptOwnedWindow(closing = null, {visible, windowId} = {}) {
         if (!this._client?.alive)
             return;
-        for (const actor of global.get_window_actors()) {
-            const window = actor.meta_window;
-            if (window !== closing && this._client.ownsWindow(window)) {
-                this._attach(window);
-                if (visible === false) {
-                    this._setState('hidden');
-                    this._setActorState(hiddenState(this._config.position, this._target));
-                    actor.hide();
-                    if (global.display.focus_window === window)
-                        this._restoreFocus();
-                } else if (visible === true) {
-                    this._setState('visible');
-                    this._setActorState({x: 0, y: 0, opacity: 255});
-                    actor.show();
-                    this._syncHandle();
-                } else {
-                    this._setState(actor.visible ? 'visible' : 'hidden');
-                    if (this._state === 'visible')
-                        this._syncHandle();
-                }
-                return;
-            }
+        const owned = global.get_window_actors()
+            .filter(a => a.meta_window !== closing && this._client.ownsWindow(a.meta_window));
+        const actor = (windowId != null && owned.find(a => a.meta_window.get_id() === windowId)) ||
+            owned.find(a => a.meta_window.is_mapped_inhibited()) ||
+            owned[0];
+        if (!actor)
+            return;
+        const window = actor.meta_window;
+        this._attach(window);
+        // `_setState` rather than an assignment, here and below: it is what
+        // tells the bus property and the panel icon that the terminal came
+        // or went, and adopting a parked window is one of the moments they
+        // would otherwise be left saying the opposite.
+        if (visible === false) {
+            this._setState('hidden');
+            this._setActorState(hiddenState(this._config.position, this._target));
+            this._setHidden(true);
+            if (global.display.focus_window === window)
+                this._restoreFocus();
+        } else if (visible === true) {
+            this._setState('visible');
+            this._setActorState({x: 0, y: 0, opacity: 255});
+            this._setHidden(false);
+            this._syncHandle();
+        } else {
+            this._setState(actor.visible && !window.is_mapped_inhibited() ? 'visible' : 'hidden');
+            if (this._state === 'visible')
+                this._syncHandle();
+            else
+                this._setHidden(true);
         }
     }
 
@@ -276,7 +288,10 @@ export class QuickTerminal {
         this._setState('showing');
         if (!wasVisible)
             this._setActorState(hiddenState(this._config.position, this._target));
-        actor.show();
+        // Mutter shows the window and its actor on its next visibility pass.
+        // Activating the window runs that pass at once, so focus lands on a
+        // showing window.
+        this._setHidden(false);
         Main.activateWindow(window);
         this._ease({x: 0, y: 0, opacity: 255}, Clutter.AnimationMode.EASE_OUT_QUAD,
             () => {
@@ -297,29 +312,40 @@ export class QuickTerminal {
         this._handle.hide();
         actor.remove_all_transitions();
         this._ease(hiddenState(this._config.position, this._target), Clutter.AnimationMode.EASE_IN_QUAD,
-            () => this._completeHide(window, actor));
+            () => this._completeHide(window));
     }
 
     // Finishes a hide after the slide. The window can go away mid-slide, so
-    // the actor is only touched while it is still ours. Hiding the actor
-    // instead of minimising leaves skip-taskbar untouched, which is the
-    // property the overview rebuilds its window list on; Mutter refuses to
-    // minimise a skip-taskbar window anyway. See ADR 0004.
+    // it is only touched while it is still ours.
     //
     // The workspace switch animation builds clones of windows on all
     // workspaces. Filtering the hidden terminal out of WorkspaceGroup keeps
     // Clutter from instantiating a clone, avoiding degenerate 0x0 clips that
     // corrupt Mutter damage tracking. See ADR 0006.
-    _completeHide(window, actor) {
+    _completeHide(window) {
         if (this._window !== window || this._state !== 'hiding')
             return;
-        try {
-            actor.hide();
-        } catch {
-            // The actor can be disposed if the window closed mid-slide.
-        }
+        this._setHidden(true);
         this._setState('hidden');
         this._restoreFocus();
+    }
+
+    // Hides the window by inhibiting its mapped state, which Mutter treats
+    // much like minimising: the window stops showing and its actor stays
+    // hidden.
+    // The shell and other extensions read that state, so a hidden terminal
+    // does not count as a window on screen. Minimising itself is refused for
+    // a skip-taskbar window. See ADR 0004 and 0008.
+    //
+    // Nothing else inhibits this window, so its inhibited state says whether
+    // the extension holds the inhibit, also across a lock.
+    _setHidden(hidden) {
+        if (this._window.is_mapped_inhibited() === hidden)
+            return;
+        if (hidden)
+            this._window.inhibit_mapped();
+        else
+            this._window.uninhibit_mapped();
     }
 
     // Hands focus back to the window that had it before the terminal was
@@ -367,12 +393,16 @@ export class QuickTerminal {
             try {
                 this._actor.remove_all_transitions();
                 this._setActorState({x: 0, y: 0, opacity: 255});
-                if (keepHidden)
-                    this._actor.hide();
             } catch {
                 // The actor can already be disposed.
             }
         }
+        // A terminal that is not visible ends up hidden. Across a lock it is
+        // parked that way; otherwise its process is terminated next, and
+        // showing the window first would only flash it on screen until the
+        // process exits.
+        if ((keepHidden || !this.visible) && this._window)
+            this._setHidden(true);
         this._detach();
         this._handle.destroy();
         this._handle = null;
@@ -439,20 +469,10 @@ export class QuickTerminal {
         this._unmanagedId = window.connect('unmanaged', () => this._onUnmanaged());
         this._sizeChangedId = window.connect('size-changed', () => this._syncHandle());
         this._posChangedId = window.connect('position-changed', () => this._syncHandle());
-        // Mutter's sync_visibility re-shows unminimized actors on workspace
-        // switches and actor thaws; re-hide immediately while hidden.
-        this._actorVisibleId = this._actor.connect('notify::visible', () => {
-            if (this._state === 'hidden' && this._actor.visible) {
-                this._actor.hide();
-                if (global.display.focus_window === this._window)
-                    this._restoreFocus();
-            }
-        });
         // Mutter disposes the window actor before emitting unmanaged on the
         // window, so clear actor handles before _detach tries to disconnect.
         this._actorDestroyId = this._actor.connect('destroy', () => {
             this._actor = null;
-            this._actorVisibleId = 0;
             this._actorDestroyId = 0;
         });
         if (place)
@@ -483,9 +503,6 @@ export class QuickTerminal {
         if (this._window && this._posChangedId)
             this._window.disconnect(this._posChangedId);
         this._posChangedId = 0;
-        if (this._actor && this._actorVisibleId)
-            this._actor.disconnect(this._actorVisibleId);
-        this._actorVisibleId = 0;
         if (this._actor && this._actorDestroyId)
             this._actor.disconnect(this._actorDestroyId);
         this._actorDestroyId = 0;

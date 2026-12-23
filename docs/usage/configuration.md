@@ -160,8 +160,8 @@ writes, and a change to any of them applies to the terminal that is already
 open: the file is rewritten and Ghostty is asked to read its configuration
 again. Your own `quick-terminal.conf` still overrides all three, since it is
 loaded last. See the decision records on the
-[precedence](../adr/0008-appearance-overrides-on-the-command-line.md) and on
-the [file](../adr/0009-appearance-in-a-generated-config-file.md).
+[precedence](../adr/0009-appearance-overrides-on-the-command-line.md) and on
+the [file](../adr/0010-appearance-in-a-generated-config-file.md).
 
 ## From the command line
 

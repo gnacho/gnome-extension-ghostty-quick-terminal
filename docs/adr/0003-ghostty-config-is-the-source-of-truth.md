@@ -31,7 +31,7 @@ The extension's own settings hold only what Ghostty does not define:
 
 ## Consequences
 
-- Amended by decision record 0010: the three quick terminal keys became
+- Amended by decision record 0011: the three quick terminal keys became
   extension settings that default to whatever Ghostty said, so the reading
   below is what happens when none of them is overridden.
 

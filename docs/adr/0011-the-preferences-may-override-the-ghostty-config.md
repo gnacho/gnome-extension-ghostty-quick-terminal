@@ -22,7 +22,7 @@ a person opens, and the only way to change them was to edit that file by
 hand, for a window Ghostty has no say over.
 
 There is also nowhere else for them to go. Writing them back into the
-generated appearance file of decision record 0009 would be writing settings
+generated appearance file of decision record 0010 would be writing settings
 Ghostty will never act on, since the extension is the one acting on them.
 
 ## Decision

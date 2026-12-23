@@ -9,7 +9,7 @@ status: accepted
 
 ## Context
 
-Decision record 0008 sent tab bar, opacity and theme to Ghostty as command
+Decision record 0009 sent tab bar, opacity and theme to Ghostty as command
 line flags, and noted the cost in its consequences: the flags are read when
 a terminal is launched, so a change applies to the next one. For a drop-down
 that is deliberately kept alive across toggles, and whose shell may have been
@@ -45,7 +45,7 @@ ghostty --class=… --gtk-single-instance=false \
   --config-file=…/quick-terminal.conf
 ```
 
-The precedence 0008 measured is unchanged: the appearance still overrides the
+The precedence 0009 measured is unchanged: the appearance still overrides the
 user's own config, which is loaded earlier, and still loses to the pinned
 file, which is loaded later. What changes is that a change to any of the
 three rewrites the file and sends SIGUSR2, so it reaches the terminal that is

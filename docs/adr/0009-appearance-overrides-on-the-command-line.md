@@ -50,7 +50,7 @@ bottom edge, translucent background included.
 
 - The flags are read when a terminal is launched, so a change applies to
   the next one rather than to a running shell session. This is what decision
-  record 0009 later fixed, by moving the same three settings into a file the
+  record 0010 later fixed, by moving the same three settings into a file the
   extension writes and reloading it. The precedence measured here still
   holds; only the mechanism changed.
 - The window keeps `gtk-titlebar = false` and `window-decoration = none`
