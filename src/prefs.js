@@ -12,38 +12,62 @@ import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance
 import {monitorLabel} from './lib/monitors.js';
 import {inhibitSystemShortcuts} from './lib/systemShortcuts.js';
 import {parseThemes, themeSections, themeValues} from './lib/themes.js';
-import {conflictMessage, findConflict, humanizeKey, shortcutKeyAction} from './lib/shortcutConflicts.js';
+import {conflictMessage, findConflict, shortcutKeyAction} from './lib/shortcutConflicts.js';
 
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
 
+// The resize pair has no row, but a combination it holds is still taken.
 const SHORTCUT_KEYS = ['toggle', 'size-inc', 'size-dec', 'toggle-maximize'];
+
+function shortcutTitle(key) {
+    return {
+        'toggle': _('Toggle the terminal'),
+        'size-inc': _('Grow the terminal'),
+        'size-dec': _('Shrink the terminal'),
+        'toggle-maximize': _('Maximize the terminal'),
+    }[key];
+}
 
 const POSITIONS_WITH_CONFIG = ['config', ...POSITIONS];
 
 export default class GhosttyQuickTerminalPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        const page = new Adw.PreferencesPage();
-        page.add(this._shortcutGroup(window, settings));
-        page.add(this._terminalGroup(settings));
-        page.add(this._appearanceGroup(settings));
-        page.add(this._ghosttyGroup(window));
-        window.add(page);
+        window.add(this._page('terminal', _('Terminal'), 'utilities-terminal-symbolic', [
+            this._placementGroup(settings),
+            this._behaviourGroup(settings),
+            this._ghosttyGroup(window, settings),
+        ]));
+        window.add(this._page('tabs', _('Tabs'), 'tab-new-symbolic', [
+            this._tabBarGroup(settings),
+            this._tabMenuGroup(settings),
+        ]));
+        window.add(this._page('appearance', _('Appearance'), 'applications-graphics-symbolic', [
+            this._coloursGroup(settings),
+            this._textGroup(settings),
+        ]));
+        window.add(this._page('shortcuts', _('Shortcuts'), 'input-keyboard-symbolic', [
+            this._shortcutGroup(window, settings),
+            this._overviewGroup(settings),
+        ]));
+    }
+
+    _page(name, title, iconName, groups) {
+        const page = new Adw.PreferencesPage({name, title, icon_name: iconName});
+        for (const group of groups)
+            page.add(group);
+        return page;
     }
 
     _shortcutGroup(window, settings) {
         const group = new Adw.PreferencesGroup({
-            title: _('Shortcuts'),
-            description: _('A shortcut set here is taken by the shell, so pick combinations no application needs and that GNOME does not already use. The resize shortcuts exist only while the terminal is on screen, and act only while it has the keyboard.'),
+            description: _('A shortcut set here is taken by the shell, so pick combinations no application needs and that GNOME does not already use.'),
         });
-        group.add(this._shortcutRow(window, settings, 'toggle',
-            _('Toggle the terminal'), _('Shows, focuses or hides the quick terminal')));
-        group.add(this._shortcutRow(window, settings, 'size-inc',
-            _('Grow the terminal'), _('Adds 5 percent along the drop axis. The arrow follows the edge: dropping from the top, down grows')));
-        group.add(this._shortcutRow(window, settings, 'size-dec',
-            _('Shrink the terminal'), _('Removes 5 percent along the drop axis. Swap the two if the terminal drops from the bottom')));
-        group.add(this._shortcutRow(window, settings, 'toggle-maximize',
-            _('Maximize the terminal'), _('Fills the work area and puts it back, size and span kept')));
+        for (const [key, subtitle] of [
+            ['toggle', _('Shows, focuses or hides the quick terminal')],
+            ['toggle-maximize', _('Fills the work area and puts it back, size and span kept')],
+        ])
+            group.add(this._shortcutRow(window, settings, key, shortcutTitle(key), subtitle));
         return group;
     }
 
@@ -74,13 +98,13 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return row;
     }
 
-    // The other shortcuts in this window come first, so taking one of them
+    // The extension's own shortcuts come first, so taking one of them
     // is reported as such instead of pointing at a GNOME action.
     _shortcutOwners(settings, exceptKey) {
         const ours = SHORTCUT_KEYS
             .filter(key => key !== exceptKey)
             .map(key => ({
-                label: `“${humanizeKey(key)}” here`,
+                label: `“${shortcutTitle(key)}”`,
                 accelerators: settings.get_strv(key),
             }));
         return [...ours, ...desktopShortcutOwners()];
@@ -105,22 +129,12 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return row;
     }
 
-    _terminalGroup(settings) {
-        const group = new Adw.PreferencesGroup({title: _('Terminal')});
+    _placementGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Position and size')});
         group.add(this._comboRow(settings, 'position', _('Position'),
             _('Edge the terminal drops from'),
             POSITIONS_WITH_CONFIG,
             [_('From the Ghostty config'), _('Top'), _('Bottom'), _('Left'), _('Right'), _('Center')]));
-        group.add(this._comboRow(settings, 'autohide', _('Hide when it loses focus'),
-            _('Puts the terminal away as soon as another window takes the keyboard'),
-            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
-
-        const animation = Adw.SpinRow.new_with_range(-1, 2000, 10);
-        animation.title = _('Animation duration');
-        animation.subtitle = _('Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config');
-        settings.bind('animation', animation, 'value', Gio.SettingsBindFlags.DEFAULT);
-        group.add(animation);
-
         group.add(this._monitorRow(settings));
 
         const size = Adw.SpinRow.new_with_range(10, 100, 5);
@@ -166,6 +180,23 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         });
         settings.bind('maximize', maximize, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(maximize);
+        return group;
+    }
+
+    _behaviourGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Behaviour')});
+        group.add(this._comboRow(settings, 'autohide', _('Hide when it loses focus'),
+            _('Puts the terminal away as soon as another window takes the keyboard'),
+            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
+
+        group.add(this._comboRow(settings, 'confirm-close', _('Confirm before closing'),
+            _('Asks before closing a tab or split with something still running in it'),
+            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
+        const animation = Adw.SpinRow.new_with_range(-1, 2000, 10);
+        animation.title = _('Animation duration');
+        animation.subtitle = _('Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config');
+        settings.bind('animation', animation, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(animation);
 
         const panelIcon = new Adw.SwitchRow({
             title: _('Panel icon'),
@@ -173,28 +204,14 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         });
         settings.bind('panel-icon', panelIcon, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(panelIcon);
-
-        const args = new Adw.EntryRow({title: _('Extra arguments'), show_apply_button: true});
-        args.text = settings.get_strv('extra-args').join(' ');
-        args.connect('apply', () => {
-            try {
-                const [, argv] = GLib.shell_parse_argv(args.text);
-                settings.set_strv('extra-args', argv);
-            } catch {
-                settings.set_strv('extra-args', []);
-            }
-        });
-        group.add(args);
         return group;
     }
 
-    // These reach Ghostty in a config file the extension writes, so a change
-    // applies to the terminal that is already open.
-    _appearanceGroup(settings) {
-        const group = new Adw.PreferencesGroup({
-            title: _('Appearance'),
-            description: _('Applies to the quick terminal only, and to the one already open. Your Ghostty config keeps everything left untouched here.'),
-        });
+    // From here to the text group, the settings reach Ghostty in a config
+    // file the extension writes, so a change applies to the terminal that is
+    // already open.
+    _tabBarGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Tab bar')});
 
         const tabBar = new Adw.ComboRow({
             title: _('Tab bar'),
@@ -247,6 +264,15 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         syncBar();
         settings.connect('changed::tab-bar', syncBar);
         settings.connect('changed::tab-bar-buttons', syncBar);
+        group.add(always);
+        group.add(buttons);
+        group.add(controls);
+        group.add(menu);
+        return group;
+    }
+
+    _tabMenuGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Tab menu')});
         // Not tied to the rows above: the menu a tab opens is there whether
         // or not the bar carries buttons, and the bar is where a drop-down
         // with its tabs at the bottom invites the pointer.
@@ -256,11 +282,26 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             tooltip_text: _('A secondary click on a tab offers one item, Change Tab Title. This adds a new tab, the command palette and these preferences to it. Ghostty draws that menu itself, so the extension replaces the interface file the window is built from, which needs GLib’s gresource tool: without it the menu stays as Ghostty ships it.'),
         });
         settings.bind('tab-menu', tabMenu, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(always);
-        group.add(buttons);
-        group.add(controls);
-        group.add(menu);
         group.add(tabMenu);
+        return group;
+    }
+
+    _coloursGroup(settings) {
+        const group = new Adw.PreferencesGroup({
+            title: _('Colours'),
+            description: _('Applies to the quick terminal only, and to the one already open. Your Ghostty config keeps everything left untouched here.'),
+        });
+        const themes = this._themeList(settings);
+        group.add(this._themeRow(settings, 'theme', _('Theme'),
+            _('Every theme Ghostty ships, searchable. The ones it signs itself come first, then a few widely used ones, and the rest stays alphabetical.'),
+            themes));
+        group.add(this._themeRow(settings, 'theme-dark', _('Dark theme'),
+            _('Filled in alongside the theme above, the terminal follows the system light and dark preference. Left empty, the theme above is used for both.'),
+            themes));
+        group.add(this._comboRow(settings, 'window-theme', _('Window theme'),
+            _('Which theme the window itself follows'), WINDOW_THEMES,
+            [_('From the Ghostty config'), _('From the background colour'), _('From the system'),
+                _('Light'), _('Dark'), _('Ghostty colours')]));
 
         const override = new Adw.SwitchRow({
             title: _('Override the background opacity'),
@@ -282,7 +323,11 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         settings.bind('opacity', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('override-opacity', opacity, 'sensitive', Gio.SettingsBindFlags.GET);
         group.add(opacity);
+        return group;
+    }
 
+    _textGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Text and cursor')});
         const fontSize = Adw.SpinRow.new_with_range(0, 72, 1);
         fontSize.title = _('Font size');
         fontSize.subtitle = _('Points; 0 takes the size from the Ghostty config');
@@ -301,28 +346,19 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         group.add(this._comboRow(settings, 'cursor-blink', _('Cursor blink'),
             _('The Ghostty config also leaves it to whatever is running in the terminal'),
             TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
-        group.add(this._comboRow(settings, 'confirm-close', _('Confirm before closing'),
-            _('Asks before closing a tab or split with something still running in it'),
-            TRISTATE, [_('From the Ghostty config'), _('On'), _('Off')]));
-        group.add(this._comboRow(settings, 'window-theme', _('Window theme'),
-            _('Which theme the window itself follows'), WINDOW_THEMES,
-            [_('From the Ghostty config'), _('From the background colour'), _('From the system'),
-                _('Light'), _('Dark'), _('Ghostty colours')]));
+        return group;
+    }
 
+    // Apart from the others because it is Ghostty that answers it, inside
+    // the terminal, and it is typed in Ghostty's own syntax.
+    _overviewGroup(settings) {
+        const group = new Adw.PreferencesGroup({title: _('Inside the terminal')});
         const overview = new Adw.EntryRow({
             title: _('Tab overview shortcut'),
             tooltip_text: _('Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Escape closes the overview: Ghostty answers its keybinds on a terminal surface, and the overview is not one, so this combination does not put it away again. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing.'),
         });
         settings.bind('tab-overview-shortcut', overview, 'text', Gio.SettingsBindFlags.DEFAULT);
         group.add(overview);
-
-        const themes = this._themeList(settings);
-        group.add(this._themeRow(settings, 'theme', _('Theme'),
-            _('Every theme Ghostty ships, searchable. The ones it signs itself come first, then a few widely used ones, and the rest stays alphabetical.'),
-            themes));
-        group.add(this._themeRow(settings, 'theme-dark', _('Dark theme'),
-            _('Filled in alongside the theme above, the terminal follows the system light and dark preference. Left empty, the theme above is used for both.'),
-            themes));
         return group;
     }
 
@@ -475,11 +511,23 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return row;
     }
 
-    _ghosttyGroup(window) {
+    _ghosttyGroup(window, settings) {
         const group = new Adw.PreferencesGroup({
-            title: _('From the Ghostty config'),
-            description: _('The first rows mirror the quick-terminal keys in your Ghostty config, which is where their default comes from. Anything set here wins over the file.'),
+            title: _('Ghostty'),
+            description: _('Position, monitor, autohide and animation start from the quick-terminal keys in your Ghostty config. Anything set here wins over the file.'),
         });
+        const args = new Adw.EntryRow({title: _('Extra arguments'), show_apply_button: true});
+        args.text = settings.get_strv('extra-args').join(' ');
+        args.connect('apply', () => {
+            try {
+                const [, argv] = GLib.shell_parse_argv(args.text);
+                settings.set_strv('extra-args', argv);
+            } catch {
+                settings.set_strv('extra-args', []);
+            }
+        });
+        group.add(args);
+
         const row = new Adw.ActionRow({
             title: _('Ghostty configuration reference'),
             subtitle: _('quick-terminal-position and related keys'),

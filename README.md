@@ -31,7 +31,7 @@ gnome-extensions enable ghostty-quick-terminal@abn.is
 
 Press Control and Escape to drop the terminal down.
 Press it again to put it away. `Ctrl+Down` and `Ctrl+Up` resize it while it
-is on screen. The shortcuts can be changed in the preferences.
+is on screen. The first one can be changed in the preferences.
 
 Turn on the panel icon if you would rather use the pointer: a primary click
 toggles the terminal, and a secondary click opens Ghostty's own menu, which

@@ -63,7 +63,8 @@ resize shortcuts bound by default with the terminal hidden, shown and
 hidden again to see they are only registered while it is on screen,
 overrides the position and checks it beats the Ghostty config and gives it
 back, checks the Spanish catalogue survived packing, opens the preferences in
-their own process to catch an import or widget API that is not there,
+their own process to catch an import or widget API that is not there, checks
+they stay above the terminal when it is raised and do not trip autohide,
 points the command at a missing binary and
 checks the failure is logged rather than thrown, and finally disables the
 extension with the terminal hidden and checks the terminal went with it

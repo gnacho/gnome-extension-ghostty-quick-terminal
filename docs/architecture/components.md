@@ -18,6 +18,7 @@ covered by unit tests run with `gjs`.
 | `lib/ghosttyConfig.js` | Parsing `ghostty +show-config` output into the quick-terminal settings. Pure. |
 | `lib/ghostty.js` | Launching Ghostty, loading its config, watching the config directory |
 | `lib/monitors.js` | Resolving the monitor setting against the shell's monitors and the Ghostty config, with a fallback when a named output is gone. Pure. |
+| `lib/prefsWindow.js` | Keeps the preferences above the terminal while it is on screen |
 | `lib/panelIcon.js` | The optional top bar button that toggles the terminal |
 | `lib/resizeHandle.js` | The invisible open-edge drag strip and pointer pan gesture for live resizing |
 | `lib/tabMenu.js` | Inserting the window actions into the interface file Ghostty builds its tab menu from, and the value the resource overlay takes. Pure. |

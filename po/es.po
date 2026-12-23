@@ -48,237 +48,226 @@ msgstr "Dividir abajo"
 msgid "Split Up"
 msgstr "Dividir arriba"
 
-#: src/prefs.js:36
-msgid "Shortcuts"
-msgstr "Atajos de teclado"
-
-#: src/prefs.js:37
-msgid ""
-"A shortcut set here is taken by the shell, so pick combinations no "
-"application needs and that GNOME does not already use. The resize shortcuts "
-"exist only while the terminal is on screen, and act only while it has the "
-"keyboard."
-msgstr ""
-"Un atajo puesto aquí se lo queda el escritorio, así que elige combinaciones "
-"que ninguna aplicación necesite y que GNOME no use ya. Los atajos de tamaño "
-"solo existen mientras el terminal está en pantalla, y solo actúan mientras "
-"tiene el teclado."
-
-#: src/prefs.js:40
-msgid "Shows, focuses or hides the quick terminal"
-msgstr "Muestra, enfoca u oculta el terminal rápido"
-
-#: src/prefs.js:40
+#: src/prefs.js:24
 msgid "Toggle the terminal"
 msgstr "Mostrar u ocultar el terminal"
 
-#: src/prefs.js:42
-msgid ""
-"Adds 5 percent along the drop axis. The arrow follows the edge: dropping "
-"from the top, down grows"
-msgstr ""
-"Añade un 5 por ciento en el eje de caída. La flecha sigue al borde: si cae "
-"desde arriba, abajo agranda"
-
-#: src/prefs.js:42
+#: src/prefs.js:25
 msgid "Grow the terminal"
 msgstr "Agrandar el terminal"
 
-#: src/prefs.js:44
-msgid ""
-"Removes 5 percent along the drop axis. Swap the two if the terminal drops "
-"from the bottom"
-msgstr ""
-"Quita un 5 por ciento en el eje de caída. Si el terminal cae desde abajo, "
-"intercambia los dos"
-
-#: src/prefs.js:44
+#: src/prefs.js:26
 msgid "Shrink the terminal"
 msgstr "Encoger el terminal"
 
-#: src/prefs.js:46
-msgid "Fills the work area and puts it back, size and span kept"
-msgstr "Llena el área de trabajo y lo devuelve, conservando tamaño y anchura"
-
-#: src/prefs.js:46
+#: src/prefs.js:27
 msgid "Maximize the terminal"
 msgstr "Maximizar el terminal"
 
-#: src/prefs.js:57
-msgid "Not set"
-msgstr "Sin asignar"
-
-#: src/prefs.js:109
+#: src/prefs.js:36
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/prefs.js:110
+#: src/prefs.js:41
+msgid "Tabs"
+msgstr "Pestañas"
+
+#: src/prefs.js:45
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: src/prefs.js:49
+msgid "Shortcuts"
+msgstr "Atajos"
+
+#: src/prefs.js:64
+msgid ""
+"A shortcut set here is taken by the shell, so pick combinations no "
+"application needs and that GNOME does not already use."
+msgstr ""
+"Un atajo puesto aquí se lo queda el escritorio, así que elige combinaciones "
+"que ninguna aplicación necesite y que GNOME no use ya."
+
+#: src/prefs.js:67
+msgid "Shows, focuses or hides the quick terminal"
+msgstr "Muestra, enfoca u oculta el terminal rápido"
+
+#: src/prefs.js:68
+msgid "Fills the work area and puts it back, size and span kept"
+msgstr "Llena el área de trabajo y lo devuelve, conservando tamaño y anchura"
+
+#: src/prefs.js:81
+msgid "Not set"
+msgstr "Sin asignar"
+
+#: src/prefs.js:133
+msgid "Position and size"
+msgstr "Posición y tamaño"
+
+#: src/prefs.js:134
 msgid "Position"
 msgstr "Posición"
 
-#: src/prefs.js:111
+#: src/prefs.js:135
 msgid "Edge the terminal drops from"
 msgstr "Borde por el que cae el terminal"
 
-#: src/prefs.js:113
+#: src/prefs.js:137
 msgid "Bottom"
 msgstr "Abajo"
 
-#: src/prefs.js:113 src/prefs.js:141
+#: src/prefs.js:137 src/prefs.js:155
 msgid "Center"
 msgstr "Centro"
 
-#: src/prefs.js:113 src/prefs.js:116 src/prefs.js:203 src/prefs.js:300
-#: src/prefs.js:303 src/prefs.js:306 src/prefs.js:309 src/prefs.js:372
-#: src/prefs.js:457 src/prefs.js:480
+#: src/prefs.js:137 src/prefs.js:190 src/prefs.js:194 src/prefs.js:220
+#: src/prefs.js:303 src/prefs.js:345 src/prefs.js:348 src/prefs.js:408
+#: src/prefs.js:493
 msgid "From the Ghostty config"
 msgstr "De la configuración de Ghostty"
 
-#: src/prefs.js:113
+#: src/prefs.js:137
 msgid "Left"
 msgstr "Izquierda"
 
-#: src/prefs.js:113
+#: src/prefs.js:137
 msgid "Right"
 msgstr "Derecha"
 
-#: src/prefs.js:113
+#: src/prefs.js:137
 msgid "Top"
 msgstr "Arriba"
 
-#: src/prefs.js:114
-msgid "Hide when it loses focus"
-msgstr "Ocultar al perder el foco"
-
-#: src/prefs.js:115
-msgid "Puts the terminal away as soon as another window takes the keyboard"
-msgstr "Retira el terminal en cuanto otra ventana se lleva el teclado"
-
-#: src/prefs.js:116 src/prefs.js:303 src/prefs.js:306
-msgid "Off"
-msgstr "Desactivado"
-
-#: src/prefs.js:116 src/prefs.js:303 src/prefs.js:306
-msgid "On"
-msgstr "Activado"
-
-#: src/prefs.js:119
-msgid "Animation duration"
-msgstr "Duración de la animación"
-
-#: src/prefs.js:120
-msgid "Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config"
-msgstr ""
-"Milisegundos que tarda en entrar y salir; 0 es instantáneo y -1 lo deja a la "
-"configuración de Ghostty"
-
-#: src/prefs.js:127
+#: src/prefs.js:141
 msgid "Size"
 msgstr "Tamaño"
 
-#: src/prefs.js:128
+#: src/prefs.js:142
 msgid "Percent of the work area along the drop axis"
 msgstr "Porcentaje del área de trabajo en el eje por el que cae"
 
-#: src/prefs.js:133
+#: src/prefs.js:147
 msgid "Span"
 msgstr "Anchura"
 
-#: src/prefs.js:134
+#: src/prefs.js:148
 msgid "Percent of the work area across the drop axis, ignored when centered"
 msgstr ""
 "Porcentaje del área de trabajo en el eje contrario; se ignora cuando está "
 "centrado"
 
-#: src/prefs.js:139
+#: src/prefs.js:153
 msgid "Alignment"
 msgstr "Alineación"
 
-#: src/prefs.js:140
+#: src/prefs.js:154
 msgid "Where a terminal narrower than the work area sits along its edge"
 msgstr ""
 "Dónde se coloca, a lo largo de su borde, un terminal más estrecho que el "
 "área de trabajo"
 
-#: src/prefs.js:141
+#: src/prefs.js:155
 msgid "End"
 msgstr "Al final"
 
-#: src/prefs.js:141
+#: src/prefs.js:155
 msgid "Start"
 msgstr "Al principio"
 
-#: src/prefs.js:164
+#: src/prefs.js:178
 msgid "Maximize"
 msgstr "Maximizar"
 
-#: src/prefs.js:165
+#: src/prefs.js:179
 msgid "Fills the work area; size and span keep their values"
 msgstr "Llena el área de trabajo; el tamaño y la anchura conservan su valor"
 
-#: src/prefs.js:171
+#: src/prefs.js:187
+msgid "Behaviour"
+msgstr "Comportamiento"
+
+#: src/prefs.js:188
+msgid "Hide when it loses focus"
+msgstr "Ocultar al perder el foco"
+
+#: src/prefs.js:189
+msgid "Puts the terminal away as soon as another window takes the keyboard"
+msgstr "Retira el terminal en cuanto otra ventana se lleva el teclado"
+
+#: src/prefs.js:190 src/prefs.js:194 src/prefs.js:348
+msgid "Off"
+msgstr "Desactivado"
+
+#: src/prefs.js:190 src/prefs.js:194 src/prefs.js:348
+msgid "On"
+msgstr "Activado"
+
+#: src/prefs.js:192
+msgid "Confirm before closing"
+msgstr "Confirmar antes de cerrar"
+
+#: src/prefs.js:193
+msgid "Asks before closing a tab or split with something still running in it"
+msgstr ""
+"Pregunta antes de cerrar una pestaña o división que aún tenga algo en marcha"
+
+#: src/prefs.js:196
+msgid "Animation duration"
+msgstr "Duración de la animación"
+
+#: src/prefs.js:197
+msgid "Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config"
+msgstr ""
+"Milisegundos que tarda en entrar y salir; 0 es instantáneo y -1 lo deja a la "
+"configuración de Ghostty"
+
+#: src/prefs.js:202
 msgid "Panel icon"
 msgstr "Icono en la barra superior"
 
-#: src/prefs.js:172
+#: src/prefs.js:203
 msgid "Adds a terminal button to the top bar"
 msgstr "Añade un botón de terminal a la barra superior"
 
-#: src/prefs.js:177
-msgid "Extra arguments"
-msgstr "Argumentos adicionales"
-
-#: src/prefs.js:195
-msgid "Appearance"
-msgstr "Apariencia"
-
-#: src/prefs.js:196
-msgid ""
-"Applies to the quick terminal only, and to the one already open. Your "
-"Ghostty config keeps everything left untouched here."
-msgstr ""
-"Se aplica solo al terminal rápido, también al que ya esté abierto. Lo que "
-"dejes sin tocar aquí lo sigue decidiendo tu configuración de Ghostty."
-
-#: src/prefs.js:200
+#: src/prefs.js:214 src/prefs.js:217
 msgid "Tab bar"
 msgstr "Barra de pestañas"
 
-#: src/prefs.js:201
+#: src/prefs.js:218
 msgid "Left and right are missing because Ghostty has no such thing"
 msgstr "No están izquierda ni derecha porque Ghostty no las tiene"
 
-#: src/prefs.js:203
+#: src/prefs.js:220
 msgid "At the bottom"
 msgstr "Abajo"
 
-#: src/prefs.js:203
+#: src/prefs.js:220
 msgid "At the top"
 msgstr "Arriba"
 
-#: src/prefs.js:203
+#: src/prefs.js:220
 msgid "Hidden"
 msgstr "Oculta"
 
-#: src/prefs.js:212
+#: src/prefs.js:229
 msgid "Tab bar with a single tab"
 msgstr "Barra de pestañas con una sola pestaña"
 
-#: src/prefs.js:213
+#: src/prefs.js:230
 msgid "Off brings it in as soon as there are two"
 msgstr "Desactivado la trae en cuanto hay dos"
 
-#: src/prefs.js:217
+#: src/prefs.js:234
 msgid "Buttons in the tab bar"
 msgstr "Botones en la barra de pestañas"
 
-#: src/prefs.js:218
+#: src/prefs.js:235
 msgid "A new tab button, the open tabs button and the menu holding the splits"
 msgstr ""
 "Un botón de nueva pestaña, el de ver pestañas abiertas y el menú con las "
 "divisiones"
 
-#: src/prefs.js:219
+#: src/prefs.js:236
 msgid ""
 "GTK keeps those buttons in the title bar, and a drop-down has none, so the "
 "tab bar is drawn as the title bar to hold them. Off leaves no button for any "
@@ -289,17 +278,17 @@ msgstr ""
 "alojarlos. Desactivado no deja ningún botón para ellos en ninguna parte. Los "
 "controles de la ventana vienen con ellos, porque comparten esa caja."
 
-#: src/prefs.js:225
+#: src/prefs.js:242
 msgid "Window controls in the tab bar"
 msgstr "Controles de ventana en la barra de pestañas"
 
-#: src/prefs.js:226
+#: src/prefs.js:243
 msgid ""
 "Minimise and close, which come with the bar standing in for the title bar"
 msgstr ""
 "Minimizar y cerrar, que vienen con la barra haciendo de barra de título"
 
-#: src/prefs.js:227
+#: src/prefs.js:244
 msgid ""
 "Off hides them: a drop-down cannot be minimised in any useful way and the "
 "key that opened it closes it again, so they take room in a bar whose point "
@@ -309,16 +298,16 @@ msgstr ""
 "forma útil y la tecla que lo abrió vuelve a cerrarlo, así que ocupan sitio "
 "en una barra cuyo sentido son las pestañas."
 
-#: src/prefs.js:232
+#: src/prefs.js:249
 msgid "Main menu button in the tab bar"
 msgstr "Botón del menú principal en la barra de pestañas"
 
-#: src/prefs.js:233
+#: src/prefs.js:250
 msgid "Off leaves the new tab button and the open tabs button on their own"
 msgstr ""
 "Desactivado deja solos al botón de nueva pestaña y al de pestañas abiertas"
 
-#: src/prefs.js:234
+#: src/prefs.js:251
 msgid ""
 "Everything in that menu is also in the one a right click on the terminal "
 "itself opens, splits and the Ghostty config included, and the new tab button "
@@ -329,15 +318,19 @@ msgstr ""
 "de nueva pestaña conserva su propio desplegable de divisiones en cualquier "
 "caso."
 
-#: src/prefs.js:254
+#: src/prefs.js:275
+msgid "Tab menu"
+msgstr "Menú de la pestaña"
+
+#: src/prefs.js:280
 msgid "Window actions on the tab menu"
 msgstr "Acciones de ventana en el menú de la pestaña"
 
-#: src/prefs.js:255
+#: src/prefs.js:281
 msgid "Takes effect the next time the terminal starts"
 msgstr "Surte efecto la próxima vez que arranque el terminal"
 
-#: src/prefs.js:256
+#: src/prefs.js:282
 msgid ""
 "A secondary click on a tab offers one item, Change Tab Title. This adds a "
 "new tab, the command palette and these preferences to it. Ghostty draws that "
@@ -352,113 +345,148 @@ msgstr ""
 "eso hace falta la herramienta gresource de GLib: sin ella el menú se queda "
 "como viene de fábrica."
 
-#: src/prefs.js:266
+#: src/prefs.js:291
+msgid "Colours"
+msgstr "Colores"
+
+#: src/prefs.js:292
+msgid ""
+"Applies to the quick terminal only, and to the one already open. Your "
+"Ghostty config keeps everything left untouched here."
+msgstr ""
+"Se aplica solo al terminal rápido, también al que ya esté abierto. Lo que "
+"dejes sin tocar aquí lo sigue decidiendo tu configuración de Ghostty."
+
+#: src/prefs.js:295
+msgid "Theme"
+msgstr "Tema"
+
+#: src/prefs.js:296
+msgid ""
+"Every theme Ghostty ships, searchable. The ones it signs itself come first, "
+"then a few widely used ones, and the rest stays alphabetical."
+msgstr ""
+"Todos los temas que trae Ghostty, con buscador. Primero los que firma él, "
+"luego unos cuantos de uso extendido, y el resto queda alfabético."
+
+#: src/prefs.js:298
+msgid "Dark theme"
+msgstr "Tema oscuro"
+
+#: src/prefs.js:299
+msgid ""
+"Filled in alongside the theme above, the terminal follows the system light "
+"and dark preference. Left empty, the theme above is used for both."
+msgstr ""
+"Relleno junto al tema de arriba, el terminal sigue la preferencia de claro y "
+"oscuro del sistema. Vacío, se usa el de arriba para ambos."
+
+#: src/prefs.js:301
+msgid "Window theme"
+msgstr "Tema de la ventana"
+
+#: src/prefs.js:302
+msgid "Which theme the window itself follows"
+msgstr "Qué tema sigue la ventana en sí"
+
+#: src/prefs.js:303
+msgid "From the background colour"
+msgstr "Según el color de fondo"
+
+#: src/prefs.js:303
+msgid "From the system"
+msgstr "El del sistema"
+
+#: src/prefs.js:304
+msgid "Dark"
+msgstr "Oscuro"
+
+#: src/prefs.js:304
+msgid "Ghostty colours"
+msgstr "Los colores de Ghostty"
+
+#: src/prefs.js:304
+msgid "Light"
+msgstr "Claro"
+
+#: src/prefs.js:307
 msgid "Override the background opacity"
 msgstr "Sustituir la opacidad del fondo"
 
-#: src/prefs.js:267
+#: src/prefs.js:308
 msgid "Off keeps background-opacity from the Ghostty config"
 msgstr "Desactivado conserva background-opacity de la configuración de Ghostty"
 
-#: src/prefs.js:280
+#: src/prefs.js:321
 msgid "Background opacity"
 msgstr "Opacidad del fondo"
 
-#: src/prefs.js:287
+#: src/prefs.js:330
+msgid "Text and cursor"
+msgstr "Texto y cursor"
+
+#: src/prefs.js:332
 msgid "Font size"
 msgstr "Tamaño de la letra"
 
-#: src/prefs.js:288
+#: src/prefs.js:333
 msgid "Points; 0 takes the size from the Ghostty config"
 msgstr "En puntos; 0 toma el tamaño de la configuración de Ghostty"
 
-#: src/prefs.js:293
+#: src/prefs.js:338
 msgid "Window padding"
 msgstr "Margen interior de la ventana"
 
-#: src/prefs.js:294
+#: src/prefs.js:339
 msgid ""
 "Pixels between the text and the edge; -1 takes it from the Ghostty config"
 msgstr ""
 "Píxeles entre el texto y el borde; -1 lo toma de la configuración de Ghostty"
 
-#: src/prefs.js:298
+#: src/prefs.js:343
 msgid "Cursor"
 msgstr "Cursor"
 
-#: src/prefs.js:299
+#: src/prefs.js:344
 msgid "Shape of the cursor"
 msgstr "Forma del cursor"
 
-#: src/prefs.js:300
+#: src/prefs.js:345
 msgid "Bar"
 msgstr "Barra"
 
-#: src/prefs.js:300
+#: src/prefs.js:345
 msgid "Block"
 msgstr "Bloque"
 
-#: src/prefs.js:300
+#: src/prefs.js:345
 msgid "Hollow block"
 msgstr "Bloque hueco"
 
-#: src/prefs.js:300
+#: src/prefs.js:345
 msgid "Underline"
 msgstr "Subrayado"
 
-#: src/prefs.js:301
+#: src/prefs.js:346
 msgid "Cursor blink"
 msgstr "Parpadeo del cursor"
 
-#: src/prefs.js:302
+#: src/prefs.js:347
 msgid ""
 "The Ghostty config also leaves it to whatever is running in the terminal"
 msgstr ""
 "La configuración de Ghostty además puede dejárselo a lo que se esté "
 "ejecutando dentro"
 
-#: src/prefs.js:304
-msgid "Confirm before closing"
-msgstr "Confirmar antes de cerrar"
+#: src/prefs.js:355
+msgid "Inside the terminal"
+msgstr "Dentro del terminal"
 
-#: src/prefs.js:305
-msgid "Asks before closing a tab or split with something still running in it"
-msgstr ""
-"Pregunta antes de cerrar una pestaña o división que aún tenga algo en marcha"
-
-#: src/prefs.js:307
-msgid "Window theme"
-msgstr "Tema de la ventana"
-
-#: src/prefs.js:308
-msgid "Which theme the window itself follows"
-msgstr "Qué tema sigue la ventana en sí"
-
-#: src/prefs.js:309
-msgid "From the background colour"
-msgstr "Según el color de fondo"
-
-#: src/prefs.js:309
-msgid "From the system"
-msgstr "El del sistema"
-
-#: src/prefs.js:310
-msgid "Dark"
-msgstr "Oscuro"
-
-#: src/prefs.js:310
-msgid "Ghostty colours"
-msgstr "Los colores de Ghostty"
-
-#: src/prefs.js:310
-msgid "Light"
-msgstr "Claro"
-
-#: src/prefs.js:313
+#: src/prefs.js:357
 msgid "Tab overview shortcut"
 msgstr "Atajo de la vista de pestañas"
 
-#: src/prefs.js:314
+#: src/prefs.js:358
 msgid ""
 "Ghostty binds no key to its tab overview, and a drop-down has no title bar "
 "to click, so the extension adds this one to the config only the quick "
@@ -474,92 +502,76 @@ msgstr ""
 "vista no lo es, así que esta combinación no la cierra. Sintaxis de Ghostty, "
 "en minúsculas y unida con signos de más. Vacío no añade nada."
 
-#: src/prefs.js:320
-msgid "Theme"
-msgstr "Tema"
-
-#: src/prefs.js:321
-msgid ""
-"Every theme Ghostty ships, searchable. The ones it signs itself come first, "
-"then a few widely used ones, and the rest stays alphabetical."
-msgstr ""
-"Todos los temas que trae Ghostty, con buscador. Primero los que firma él, "
-"luego unos cuantos de uso extendido, y el resto queda alfabético."
-
-#: src/prefs.js:323
-msgid "Dark theme"
-msgstr "Tema oscuro"
-
-#: src/prefs.js:324
-msgid ""
-"Filled in alongside the theme above, the terminal follows the system light "
-"and dark preference. Left empty, the theme above is used for both."
-msgstr ""
-"Relleno junto al tema de arriba, el terminal sigue la preferencia de claro y "
-"oscuro del sistema. Vacío, se usa el de arriba para ambos."
-
-#: src/prefs.js:358
+#: src/prefs.js:394
 msgid "From Ghostty"
 msgstr "De Ghostty"
 
-#: src/prefs.js:359
+#: src/prefs.js:395
 msgid "Widely used"
 msgstr "De uso extendido"
 
-#: src/prefs.js:360
+#: src/prefs.js:396
 msgid "Everything else"
 msgstr "El resto"
 
-#: src/prefs.js:361
+#: src/prefs.js:397
 msgid "Not installed"
 msgstr "No instalado"
 
-#: src/prefs.js:457
+#: src/prefs.js:493
 msgid "Focused window"
 msgstr "La de la ventana enfocada"
 
-#: src/prefs.js:457
+#: src/prefs.js:493
 msgid "Monitor under the pointer"
 msgstr "La que esté bajo el puntero"
 
-#: src/prefs.js:457
+#: src/prefs.js:493
 msgid "Primary monitor"
 msgstr "La pantalla principal"
 
-#: src/prefs.js:468
+#: src/prefs.js:504
 msgid "Monitor"
 msgstr "Pantalla"
 
-#: src/prefs.js:469
+#: src/prefs.js:505
 msgid "Screen the terminal drops on"
 msgstr "Pantalla en la que cae el terminal"
 
-#: src/prefs.js:481
-msgid ""
-"The first rows mirror the quick-terminal keys in your Ghostty config, which "
-"is where their default comes from. Anything set here wins over the file."
-msgstr ""
-"Las primeras filas reflejan las claves quick-terminal de tu configuración de "
-"Ghostty, de donde sale su valor por omisión. Lo que pongas aquí gana al "
-"fichero."
+#: src/prefs.js:516
+msgid "Ghostty"
+msgstr "Ghostty"
 
-#: src/prefs.js:484
+#: src/prefs.js:517
+msgid ""
+"Position, monitor, autohide and animation start from the quick-terminal keys "
+"in your Ghostty config. Anything set here wins over the file."
+msgstr ""
+"La posición, el monitor, la ocultación automática y la animación parten de "
+"las claves quick-terminal de tu configuración de Ghostty. Lo que pongas aquí "
+"gana al fichero."
+
+#: src/prefs.js:519
+msgid "Extra arguments"
+msgstr "Argumentos adicionales"
+
+#: src/prefs.js:532
 msgid "Ghostty configuration reference"
 msgstr "Referencia de configuración de Ghostty"
 
-#: src/prefs.js:485
+#: src/prefs.js:533
 msgid "quick-terminal-position and related keys"
 msgstr "quick-terminal-position y las claves relacionadas"
 
-#: src/prefs.js:497
+#: src/prefs.js:545
 msgid "Set shortcut"
 msgstr "Asignar atajo"
 
-#: src/prefs.js:506
+#: src/prefs.js:554
 msgid "Press a key combination."
 msgstr "Pulsa una combinación de teclas."
 
-#: src/prefs.js:507
+#: src/prefs.js:555
 msgid ""
 "Backspace on its own clears it. Escape on its own cancels. With a modifier "
 "they are shortcuts like any other."
@@ -567,23 +579,14 @@ msgstr ""
 "Retroceso a solas la borra. Escape a solas cancela. Con un modificador son "
 "combinaciones como cualquier otra."
 
-#: src/prefs.js:552
+#: src/prefs.js:600
 msgid "Combination already in use"
 msgstr "La combinación ya está en uso"
 
-#: src/prefs.js:555
+#: src/prefs.js:603
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/prefs.js:556
+#: src/prefs.js:604
 msgid "Set anyway"
 msgstr "Asignar de todos modos"
-
-#~ msgid "Backspace clears it. Escape cancels."
-#~ msgstr "Retroceso la borra. Escape cancela."
-
-#~ msgid "Open Configuration"
-#~ msgstr "Abrir la configuración"
-
-#~ msgid "Reload Configuration"
-#~ msgstr "Recargar la configuración"

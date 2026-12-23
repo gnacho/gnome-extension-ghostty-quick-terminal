@@ -13,6 +13,7 @@ import {ConfigWatcher, GhosttyClient, OVERRIDES_FILE, launchArgs, loadQuickTermi
 import {extendTabMenu, resourceOverlay} from './lib/tabMenu.js';
 import {DEFAULT_CONFIG, applyOverrides} from './lib/ghosttyConfig.js';
 import {PanelIcon} from './lib/panelIcon.js';
+import {PrefsWindow} from './lib/prefsWindow.js';
 import {activateWindowAction} from './lib/windowActions.js';
 import {QuickTerminal} from './lib/terminal.js';
 
@@ -60,8 +61,13 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 this.dir.get_child(OVERRIDES_FILE).get_path(),
                 this._settings.get_strv('extra-args'),
                 this._appearancePath()), this._tabMenuEnv()),
-            onVisibility: visible => this._syncVisibleShortcuts(visible),
+            onVisibility: visible => {
+                this._syncVisibleShortcuts(visible);
+                this._prefsWindow?.sync();
+            },
+            isCompanion: window => this._prefsWindow?.matches(window) ?? false,
         });
+        this._prefsWindow = new PrefsWindow({title: this.metadata.name, terminal: this._terminal});
         if (parked?.client.alive)
             this._terminal.adopt(parked.client, {visible: parked.visible, windowId: parked.windowId});
         parked = null;
@@ -136,6 +142,8 @@ export default class GhosttyQuickTerminalExtension extends Extension {
         this._panelIcon?.destroy();
         this._panelIcon = null;
         this._windowUi = undefined;
+        this._prefsWindow.destroy();
+        this._prefsWindow = null;
         const client = this._terminal.destroy({keepHidden: locked && !restoreVisible});
         this._terminal = null;
         if (locked && client)

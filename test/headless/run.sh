@@ -1226,11 +1226,40 @@ fi
 if grep -qE 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log"; then
   fail "the preferences logged an error: $(grep -m1 -E 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log")"
 fi
+step 'the preferences open and build their rows'
+
+# The terminal is kept above other windows, so without help it covers the
+# preferences opened to change it, and focusing them trips autohide.
+qt_find='global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal")'
+prefs_find="global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_title()===\"$prefs_name\")"
+prefs_on_top() {
+  ev "(() => { const t = $qt_find, p = $prefs_find; const order = global.display.sort_windows_by_stacking([t, p]); return String(order[1] === p && p.above); })()"
+}
+ext_settings set autohide on
+ext_call Show >/dev/null
+sleep 2
+[[ "$(prefs_on_top)" == *true* ]] || fail 'the terminal covers the preferences'
+ev "$qt_find.activate(global.get_current_time()); 'activated'" >/dev/null
+sleep 1
+[[ "$(prefs_on_top)" == *true* ]] || fail 'raising the terminal covers the preferences'
+ev "$prefs_find.activate(global.get_current_time()); 'activated'" >/dev/null
+sleep 2
+focused=$(ev 'global.display.focus_window?.get_title()')
+[[ "$focused" == *"$prefs_name"* ]] || fail "the preferences did not take the focus: $focused"
+shown=$(terminal_shown)
+[[ "$shown" == "[true]" ]] || fail "focusing the preferences hid the terminal: $shown"
+ext_call Hide >/dev/null
+sleep 2
+above=$(ev "String($prefs_find.above)")
+[[ "$above" == *false* ]] || fail 'the preferences stay above other windows with the terminal hidden'
+ext_settings reset autohide
+ext_call Show >/dev/null
+sleep 2
+step 'the preferences stay above the terminal and do not trip autohide'
 kill $prefs_pid 2>/dev/null
 wait $prefs_pid 2>/dev/null || true
 trap 'kill $keyboard_pid $shell_pid 2>/dev/null; wait $keyboard_pid $shell_pid 2>/dev/null' EXIT
 sleep 2
-step 'the preferences open and build their rows'
 
 # A missing Ghostty must be logged, not thrown. End the running terminal
 # first so the next toggle has to launch.

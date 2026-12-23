@@ -437,3 +437,10 @@ elsewhere.
   with the catalogues checking out clean because both sides carried the same
   mangled text. The template is now generated with a header that is thrown
   away afterwards.
+- Split the preferences into four pages, Terminal, Tabs, Appearance and
+  Shortcuts, and laid the configuration page out the same way. The rows for
+  the grow and shrink shortcuts are gone; the keys stay, and a combination
+  they hold is still reported as taken.
+- Documented that the preferences stay above the terminal while it is on
+  screen. They cannot be made its transient, being opened by GNOME in a
+  process of their own, so the shell restacks them instead.

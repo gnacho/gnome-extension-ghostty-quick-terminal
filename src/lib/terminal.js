@@ -72,10 +72,11 @@ function unpatchWorkspaceAnimation() {
 }
 
 export class QuickTerminal {
-    constructor({settings, launch, onVisibility = null}) {
+    constructor({settings, launch, onVisibility = null, isCompanion = () => false}) {
         this._settings = settings;
         this._launch = launch;
         this._onVisibility = onVisibility;
+        this._isCompanion = isCompanion;
         this._config = DEFAULT_CONFIG;
         this._client = null;
         this._window = null;
@@ -719,6 +720,9 @@ export class QuickTerminal {
             return;
         const focus = global.display.focus_window;
         if (!focus || focus === this._window || focus.get_transient_for() === this._window)
+            return;
+        // Changing a setting is not leaving the terminal it applies to.
+        if (this._isCompanion(focus))
             return;
         if (!looksLikeWlClipboard(focus)) {
             this.hide();
