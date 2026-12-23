@@ -10,6 +10,9 @@ import Meta from 'gi://Meta';
 const TITLE = 'wl-clipboard';
 const TOOLS = ['wl-copy', 'wl-paste'];
 
+// Once, rather than on every window that borrows the focus.
+Gio._promisify(Gio.File.prototype, 'load_contents_async');
+
 // Cheap synchronous test used to decide whether the async one is worth it.
 export function looksLikeWlClipboard(window) {
     return window.get_client_type() === Meta.WindowClientType.WAYLAND &&
@@ -21,7 +24,6 @@ export function looksLikeWlClipboard(window) {
 export async function isWlClipboard(window, cancellable) {
     if (!looksLikeWlClipboard(window))
         return false;
-    Gio._promisify(Gio.File.prototype, 'load_contents_async');
     const file = Gio.File.new_for_path(`/proc/${window.get_pid()}/cmdline`);
     let bytes;
     try {

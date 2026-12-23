@@ -29,8 +29,29 @@ Log out and back in, then enable it:
 gnome-extensions enable ghostty-quick-terminal@abn.is
 ```
 
-Press Control and grave, the key left of 1, to drop the terminal down.
-Press it again to put it away. The shortcut can be changed in the preferences.
+Press Control and Escape to drop the terminal down.
+Press it again to put it away. `Ctrl+Down` and `Ctrl+Up` resize it while it
+is on screen. The first one can be changed in the preferences.
+
+The icon in the top bar does the same with the pointer: a primary click
+toggles the terminal, and a secondary click opens Ghostty's own menu, which
+a window without a title bar has nowhere else to put. A right click inside
+the terminal opens that same menu, since Ghostty puts it there itself.
+
+The tab bar sits at the bottom and carries a new tab button, a View Open Tabs button and a menu
+with the four splits. GTK keeps those in the title bar, which a drop-down
+has not, so the tab bar is drawn as the title bar to hold them. Turning that
+off in the preferences leaves no button for any of them.
+
+The bar brings minimise, close and a main menu button along with it, and all
+three are hidden by default: a drop-down cannot be minimised in any useful
+way, and the main menu holds nothing that a right click on the terminal does
+not. Preferences bring them back.
+
+`Ctrl+Shift+G` opens Ghostty's tab overview. Ghostty leaves the overview
+unbound and draws its button in a title bar this window has not, so the
+extension adds the keybind to the config only the quick terminal reads. The
+combination is a preference, and emptying it writes nothing at all.
 
 ## Configure
 
@@ -44,9 +65,16 @@ quick-terminal-autohide = true
 quick-terminal-animation-duration = 0.15
 ```
 
-Changes apply when the file is saved. The extension keeps only what Ghostty
-does not define: the shortcut, the size along the drop axis, and the
-Ghostty command. Open them with:
+Changes apply when the file is saved, and the preferences mirror those three
+rows so you can override them for the quick terminal alone without touching
+the file every other Ghostty window reads too.
+
+The rest the extension keeps on its own: the shortcuts, the size along the
+drop axis, how much of the edge it covers and where, which monitor to drop
+on, whether to show the panel icon, and the look of this window alone, from the tab
+bar and the background opacity to the theme, font size, padding and cursor.
+Every appearance row has a value meaning the Ghostty config decides, which
+is where they start, except for the tab bar at the bottom. Open them with:
 
 ```sh
 gnome-extensions prefs ghostty-quick-terminal@abn.is

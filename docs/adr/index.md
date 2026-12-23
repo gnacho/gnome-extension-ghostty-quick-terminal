@@ -10,3 +10,7 @@ One decision per file, numbered in order of acceptance.
 - [0006 Filter the hidden terminal from workspace animation](0006-filter-hidden-terminal-from-workspace-animation.md)
 - [0007 Launch Ghostty as a plain subprocess](0007-launch-without-waylandclient.md)
 - [0008 Hide by inhibiting the mapped state](0008-hide-by-inhibiting-the-mapped-state.md)
+- [0009 Appearance overrides reach Ghostty on the command line](0009-appearance-overrides-on-the-command-line.md) (mechanism superseded by 0010)
+- [0010 Appearance reaches Ghostty in a generated config file](0010-appearance-in-a-generated-config-file.md)
+- [0011 The preferences may override the Ghostty config](0011-the-preferences-may-override-the-ghostty-config.md) (amends 0003)
+- [0012 The tab menu is extended by replacing Ghostty's interface resource](0012-tab-menu-by-replacing-the-interface-resource.md)

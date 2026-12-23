@@ -17,9 +17,12 @@ import {
     sameRect,
     sizePercentFromPointer,
     sizePercentFromRect,
+    spanPercentFromRect,
+    stepPercent,
     targetRect,
 } from './geometry.js';
 import {DEFAULT_CONFIG} from './ghosttyConfig.js';
+import {resolveMonitor} from './monitors.js';
 import {ResizeHandle} from './resizeHandle.js';
 import {isWlClipboard, looksLikeWlClipboard} from './wlclipboard.js';
 
@@ -69,9 +72,11 @@ function unpatchWorkspaceAnimation() {
 }
 
 export class QuickTerminal {
-    constructor({settings, launch}) {
+    constructor({settings, launch, onVisibility = null, isCompanion = () => false}) {
         this._settings = settings;
         this._launch = launch;
+        this._onVisibility = onVisibility;
+        this._isCompanion = isCompanion;
         this._config = DEFAULT_CONFIG;
         this._client = null;
         this._window = null;
@@ -96,6 +101,10 @@ export class QuickTerminal {
             (display, window) => this._onWindowCreated(window));
         this._focusId = global.display.connect('notify::focus-window',
             () => this._onFocusChanged());
+        // This also covers monitors being plugged or unplugged, which is
+        // what re-resolves a `monitor` setting naming a connector: Mutter
+        // reloads the work areas when the monitors change, and that is what
+        // emits this.
         this._workareasId = global.display.connect('workareas-changed',
             () => this._place());
         this._restackedId = global.display.connect('restacked',
@@ -108,6 +117,19 @@ export class QuickTerminal {
         patchWorkspaceAnimation();
     }
 
+    // One place for the state so a change of visibility can be announced.
+    // The shortcuts that only exist while the terminal is on screen hang off
+    // this: a global combination for a window nobody can see would be taken
+    // away from every other application.
+    _setState(state) {
+        if (this._state === state)
+            return;
+        const was = this.visible;
+        this._state = state;
+        if (this.visible !== was)
+            this._onVisibility?.(this.visible);
+    }
+
     get visible() {
         return this._state === 'visible' || this._state === 'showing';
     }
@@ -118,6 +140,10 @@ export class QuickTerminal {
 
     get hasWindow() {
         return this._window !== null;
+    }
+
+    get window() {
+        return this._window;
     }
 
     get windowId() {
@@ -138,6 +164,33 @@ export class QuickTerminal {
     // Re-applies placement after the size setting changed.
     replace() {
         this._place();
+    }
+
+    // Asks a running terminal to read its configuration again. Nothing to do
+    // when there is none: the next one starts with the new file.
+    reloadConfig() {
+        this._client?.reloadConfig();
+    }
+
+    // Fills the work area and puts the terminal back. Like the resize, it
+    // only acts on a focused terminal.
+    toggleMaximize() {
+        if (!this._window || this._state !== 'visible' || !this._window.has_focus())
+            return;
+        this._settings.set_boolean('maximize', !this._settings.get_boolean('maximize'));
+    }
+
+    // Keyboard resize. It only acts on a focused terminal, so the binding
+    // leaves the size alone while the drop-down is hidden or in the back.
+    adjustSize(delta) {
+        if (!this._window || this._state !== 'visible' || !this._window.has_focus())
+            return;
+        if (this._settings.get_boolean('maximize'))
+            return;
+        const current = this._settings.get_int('size');
+        const percent = stepPercent(current, delta);
+        if (percent !== current)
+            this._settings.set_int('size', percent);
     }
 
     // Adopts a client launched earlier, for instance before a screen lock.
@@ -163,19 +216,23 @@ export class QuickTerminal {
             return;
         const window = actor.meta_window;
         this._attach(window);
+        // `_setState` rather than an assignment, here and below: it is what
+        // tells the bus property and the panel icon that the terminal came
+        // or went, and adopting a parked window is one of the moments they
+        // would otherwise be left saying the opposite.
         if (visible === false) {
-            this._state = 'hidden';
+            this._setState('hidden');
             this._setActorState(hiddenState(this._config.position, this._target));
             this._setHidden(true);
             if (global.display.focus_window === window)
                 this._restoreFocus();
         } else if (visible === true) {
-            this._state = 'visible';
+            this._setState('visible');
             this._setActorState({x: 0, y: 0, opacity: 255});
             this._setHidden(false);
             this._syncHandle();
         } else {
-            this._state = actor.visible && !window.is_mapped_inhibited() ? 'visible' : 'hidden';
+            this._setState(actor.visible && !window.is_mapped_inhibited() ? 'visible' : 'hidden');
             if (this._state === 'visible')
                 this._syncHandle();
             else
@@ -196,12 +253,12 @@ export class QuickTerminal {
             try {
                 client = this._launch();
             } catch (e) {
-                this._state = 'hidden';
+                this._setState('hidden');
                 console.warn(`Ghostty Quick Terminal: could not launch Ghostty: ${e.message}`);
                 return;
             }
             this._client = client;
-            this._state = 'launching';
+            this._setState('launching');
             client.onExit = () => this._onClientExit(client);
             return;
         }
@@ -229,7 +286,7 @@ export class QuickTerminal {
         if (focus && focus !== window)
             this._returnFocus = focus;
         const wasVisible = this.visible;
-        this._state = 'showing';
+        this._setState('showing');
         if (!wasVisible)
             this._setActorState(hiddenState(this._config.position, this._target));
         // Mutter shows the window and its actor on its next visibility pass.
@@ -241,7 +298,7 @@ export class QuickTerminal {
             () => {
                 if (this._window !== window || this._state !== 'showing')
                     return;
-                this._state = 'visible';
+                this._setState('visible');
                 this._syncHandle();
             });
     }
@@ -251,7 +308,7 @@ export class QuickTerminal {
             return;
         const window = this._window;
         const actor = this._actor;
-        this._state = 'hiding';
+        this._setState('hiding');
         this._dragPercent = null;
         this._handle.hide();
         actor.remove_all_transitions();
@@ -270,7 +327,7 @@ export class QuickTerminal {
         if (this._window !== window || this._state !== 'hiding')
             return;
         this._setHidden(true);
-        this._state = 'hidden';
+        this._setState('hidden');
         this._restoreFocus();
     }
 
@@ -397,7 +454,7 @@ export class QuickTerminal {
                 return;
             global.window_manager.disconnect(this._mapId);
             this._mapId = 0;
-            this._state = 'hidden';
+            this._setState('hidden');
             this.show();
         });
     }
@@ -454,7 +511,7 @@ export class QuickTerminal {
         this._actor = null;
         this._target = null;
         this._returnFocus = null;
-        this._state = 'hidden';
+        this._setState('hidden');
     }
 
     _onClientExit(client) {
@@ -462,19 +519,48 @@ export class QuickTerminal {
             return;
         this._client = null;
         if (this._state === 'launching')
-            this._state = 'hidden';
+            this._setState('hidden');
     }
 
     _monitorIndex() {
-        return this._config.screen === 'pointer'
-            ? global.display.get_current_monitor()
-            : Main.layoutManager.primaryIndex;
+        return resolveMonitor(this._settings.get_string('monitor'), this._monitorContext());
+    }
+
+    // Connector names are indexed by monitor so a setting naming an output
+    // survives replugging, and reads as that output in the preferences.
+    _monitorContext() {
+        const manager = global.backend.get_monitor_manager();
+        const count = global.display.get_n_monitors();
+        const connectors = new Array(count).fill('');
+        for (const monitor of manager.get_monitors()) {
+            const connector = monitor.get_connector();
+            const index = manager.get_monitor_for_connector(connector);
+            if (index >= 0 && index < count)
+                connectors[index] = connector;
+        }
+        // With the terminal itself focused this reads as the monitor it is
+        // already on, which is what a re-place should keep.
+        const focus = global.display.focus_window;
+        return {
+            screen: this._config.screen,
+            primary: Main.layoutManager.primaryIndex,
+            pointer: global.display.get_current_monitor(),
+            focused: focus ? focus.get_monitor() : -1,
+            connectors,
+        };
     }
 
     _computeTarget(monitor = this._monitorIndex()) {
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
+        // Maximized is a state of its own rather than a size of 100: the
+        // size and span keep their values, so turning it off puts the
+        // terminal back without anything having to remember them.
+        if (this._settings.get_boolean('maximize'))
+            return targetRect(workArea, this._config.position, 1, 1);
         return targetRect(workArea, this._config.position,
-            clampFraction(this._settings.get_int('size')));
+            clampFraction(this._settings.get_int('size')),
+            clampFraction(this._settings.get_int('span')),
+            this._settings.get_string('alignment'));
     }
 
     _place() {
@@ -489,9 +575,24 @@ export class QuickTerminal {
         this._applyGeometry();
     }
 
+    // Mutter decides the geometry of a maximized or fullscreen window
+    // itself: constrain_maximization hands it the whole work area and
+    // overrules move_resize_frame (mutter core/constraints.c), so the size
+    // and the span would do nothing at all. Ghostty asks for either through
+    // its own `maximize` and `fullscreen` settings or its keybinds, so take
+    // the window back before placing it. Wayland has no partial
+    // maximization, which is why is_maximized is the whole test here.
+    _unconstrain() {
+        if (this._window.is_fullscreen())
+            this._window.unmake_fullscreen();
+        if (this._window.is_maximized())
+            this._window.unmaximize();
+    }
+
     // Wayland clients own their size, so keep asking until the frame
     // matches, then stop listening.
     _applyGeometry() {
+        this._unconstrain();
         if (sameRect(this._window.get_frame_rect(), this._target)) {
             this._disarmFixup();
             this._syncHandle();
@@ -528,6 +629,14 @@ export class QuickTerminal {
     _syncHandle() {
         if (!this._window || !this._actor || this._state !== 'visible' || this._handle.dragging)
             return;
+        // Maximized there is no size to drag: a drag would write one and the
+        // placement would hand the whole work area back, which is a control
+        // that looks broken. The resize shortcuts stand down for the same
+        // reason.
+        if (this._settings.get_boolean('maximize')) {
+            this._handle.hide();
+            return;
+        }
         const monitor = this._window.get_monitor();
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         const rect = this._window.get_frame_rect();
@@ -576,10 +685,27 @@ export class QuickTerminal {
         if (window !== this._window || !RESIZE_GRAB_OPS.has(op))
             return;
         const workArea = Main.layoutManager.getWorkAreaForMonitor(window.get_monitor());
-        const percent = sizePercentFromRect(workArea, window.get_frame_rect(), this._config.position);
-        if (percent !== this._settings.get_int('size'))
+        const rect = window.get_frame_rect();
+        const position = this._config.position;
+        const percent = sizePercentFromRect(workArea, rect, position);
+        const span = spanPercentFromRect(workArea, rect, position);
+        let changed = false;
+        // Dragging a maximized window is asking for a size again.
+        if (this._settings.get_boolean('maximize')) {
+            this._settings.set_boolean('maximize', false);
+            changed = true;
+        }
+        if (percent !== this._settings.get_int('size')) {
             this._settings.set_int('size', percent);
-        else
+            changed = true;
+        }
+        // A centered terminal takes both axes from the size, so there is no
+        // span to read back from it.
+        if (position !== 'center' && span !== this._settings.get_int('span')) {
+            this._settings.set_int('span', span);
+            changed = true;
+        }
+        if (!changed)
             this._place();
     }
 
@@ -594,6 +720,9 @@ export class QuickTerminal {
             return;
         const focus = global.display.focus_window;
         if (!focus || focus === this._window || focus.get_transient_for() === this._window)
+            return;
+        // Changing a setting is not leaving the terminal it applies to.
+        if (this._isCompanion(focus))
             return;
         if (!looksLikeWlClipboard(focus)) {
             this.hide();
@@ -623,6 +752,10 @@ export class QuickTerminal {
     // While the terminal is above, a wl-clipboard surface can map without
     // ever receiving focus, and wl-copy then hangs. Hand it the focus.
     _watchClipboard(window) {
+        // Watching a window twice would leave the first watch's handlers
+        // connected with nobody holding their ids.
+        if (this._clipboardWatch.has(window))
+            return;
         const watch = {ids: [], cancellable: null};
         const check = () => {
             if (watch.cancellable || !looksLikeWlClipboard(window))

@@ -18,6 +18,10 @@ sandbox=$root/build/headless
 # because services it activates (dconf in particular) inherit it. Otherwise
 # sandbox writes land in the real profile.
 export XDG_CONFIG_HOME=$sandbox/config XDG_DATA_HOME=$sandbox/data XDG_CACHE_HOME=$sandbox/cache
+# The checks below read labels out of gnome-extensions and the shell log, and
+# both are translated. On a Spanish system `State:` reads `Estado:` and the
+# harness fails on a healthy extension.
+export LC_ALL=C LANGUAGE=
 export WAYLAND_DISPLAY=wayland-ghostty-test GNOME_SHELL_SESSION_MODE=user
 # gnome-extensions info translates its labels under non-English locales.
 export LC_ALL=C.UTF-8
@@ -95,8 +99,16 @@ step 'shell is up'
 python3 "$root/test/headless/virtual-keyboard.py" > "$sandbox/keyboard.log" 2>&1 &
 keyboard_pid=$!
 trap 'kill $keyboard_pid $shell_pid 2>/dev/null; wait $keyboard_pid $shell_pid 2>/dev/null' EXIT
-sleep 2
-grep -q 'virtual keyboard ready' "$sandbox/keyboard.log" || fail 'virtual keyboard did not come up (see build/headless/keyboard.log)'
+# Starting a RemoteDesktop session is not instant, and how long it takes
+# depends on what else the machine is doing, so this waits instead of
+# assuming a couple of seconds are enough.
+for _ in $(seq 20); do
+  sleep 1
+  kill -0 $keyboard_pid 2>/dev/null || break
+  grep -q 'virtual keyboard ready' "$sandbox/keyboard.log" && break
+done
+grep -q 'virtual keyboard ready' < "$sandbox/keyboard.log" \
+  || fail 'virtual keyboard did not come up (see build/headless/keyboard.log)'
 step 'virtual keyboard attached'
 
 gnome-extensions enable "$uuid"
@@ -115,10 +127,10 @@ import json, sys
 wins = [w for w in json.loads(sys.argv[1]) if w['app'] == 'is.abn.GhosttyQuickTerminal']
 assert len(wins) == 1, f'expected one quick terminal window, got {wins}'
 w = wins[0]
-# 1280x800 virtual monitor, 40 percent height, top position, below the panel
+# 1280x800 virtual monitor, 80 percent height by default, top position, below the panel
 assert w['rect'][0] == 0 and w['rect'][2] == 1280, w
 assert 0 < w['rect'][1] <= 40, w
-assert abs(w['rect'][3] - (800 - w['rect'][1]) * 0.4) <= 2, w
+assert abs(w['rect'][3] - (800 - w['rect'][1]) * 0.8) <= 2, w
 assert w['visible'] and w['above'] and w['sticky'] and w['skip'] and not w['minimized'], w
 assert w['focus'], w
 print('headless: window placed at', w['rect'])
@@ -129,6 +141,13 @@ visible=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/S
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
   --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/shown.png" >/dev/null
 step 'screenshot saved to build/headless/shown.png'
+
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == present ]] \
+  || fail 'the panel icon is not there by default'
+# The steps below were measured on a shorter terminal, which leaves room to
+# grow it and to see what is behind it.
+ext_settings set size 40
+sleep 1
 
 ext_call Toggle >/dev/null
 sleep 2
@@ -186,9 +205,18 @@ step 'toggling around the overview is clean'
 # opacity, so a hidden terminal used to be drawn over the whole transition.
 # Only pixels can tell, so screenshot the slowed down transition and measure
 # the strip the terminal occupies: dark while it is shown and rides along,
-# the bright default wallpaper while it is hidden.
+# a bright background while it is hidden.
 gsettings set org.gnome.mutter dynamic-workspaces false
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 2
+# That reading needs a bright background, and the default wallpaper is not one
+# everywhere: a JXL that does not decode in a headless session leaves a dark
+# surface, so a terminal that is not drawn reads as drawn. A solid white
+# colour makes the measurement depend on the terminal alone.
+gsettings set org.gnome.desktop.background picture-uri ''
+gsettings set org.gnome.desktop.background picture-uri-dark ''
+gsettings set org.gnome.desktop.background color-shading-type solid
+gsettings set org.gnome.desktop.background primary-color '#ffffff'
+sleep 1
 # Mean luminance of the terminal's strip, well inside it on both axes.
 strip_luminance() {
   python3 - "$1" <<'PY'
@@ -277,10 +305,20 @@ qt_windows='global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_gtk
 ext_call Show >/dev/null
 sleep 2
 terminal_id=$(ev "String(${qt_windows}[0].get_id())")
-ev 'global.__testKbd = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE); "kbd"' >/dev/null
-sleep 0.3
-ev '(() => { const C = imports.gi.Clutter, t = imports.gi.GLib.get_monotonic_time(); for (const k of [C.KEY_Control_L, C.KEY_Shift_L, C.KEY_n]) global.__testKbd.notify_keyval(t, k, C.KeyState.PRESSED); for (const k of [C.KEY_n, C.KEY_Shift_L, C.KEY_Control_L]) global.__testKbd.notify_keyval(t, k, C.KeyState.RELEASED); return "new window"; })()' >/dev/null
-sleep 3
+# This window used to arrive by pressing ctrl+shift+n, and the pinned config
+# unbinds that key: a second window of this process inherits the two lines
+# that take away its decoration, and the extension places only the first
+# window the process owns, so it would come up with nothing to grab it by
+# and no way to close it. The action behind the key is still published, and
+# asking the application for it is what the test wanted in the first place.
+app_addr=$(ev "JSON.stringify((() => { const w = ${qt_windows}[0]; return [w.get_gtk_unique_bus_name(), w.get_gtk_application_object_path()]; })())")
+read -r app_bus app_path <<<"$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); print(a[0] or "", a[1] or "")' "$app_addr")"
+[[ -n "$app_bus" && -n "$app_path" ]] \
+  || fail "the terminal does not say where its application actions are: $app_addr"
+gdbus call --session --dest "$app_bus" --object-path "$app_path" \
+  --method org.gtk.Actions.Activate 'new-window' '[]' '{}' >/dev/null \
+  || fail 'the new-window action was refused'
+sleep 4
 count=$(ev "$qt_windows.length")
 [[ "$count" == 2 ]] || fail "expected a second window of the terminal's process, got $count"
 ev 'Main.screenShield.lock(false); "locked"' >/dev/null
@@ -433,7 +471,7 @@ ev 'global.display.emit("grab-op-end", global.get_window_actors().find(a=>a.meta
 sleep 0.5
 wm_size=$(ext_settings get size)
 [[ "$wm_size" == "50" ]] || fail "grab-op-end expected size 50, got $wm_size"
-ext_settings reset size
+ext_settings set size 40
 sleep 1
 reset_h=$(ev 'global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").meta_window.get_frame_rect().height')
 [[ $((reset_h - drag_h40)) -ge -2 && $((reset_h - drag_h40)) -le 2 ]] || fail "resetting size did not restore height: got $reset_h expected $drag_h40"
@@ -511,6 +549,725 @@ has=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell
 ext_settings reset extra-args
 step 'windowless process is replaced on toggle'
 
+# The panel icon comes and goes with the setting and toggles the terminal
+# when clicked.
+ext_settings set panel-icon false
+ext_call Hide >/dev/null
+sleep 1
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
+  || fail 'panel icon is in the top bar while the setting is off'
+ext_settings set panel-icon true
+sleep 1
+icon=$(ev "(() => { const b = Main.panel.statusArea['$uuid']; if (!b) return 'absent'; const i = b.get_children().find(c => c.icon_name); return b.visible && i && i.icon_name === 'utilities-terminal-symbolic' ? 'ok' : 'odd'; })()")
+[[ "$icon" == ok ]] || fail "panel icon did not appear as expected: $icon"
+read -r icon_x icon_y <<<"$(ev "(() => { const b = Main.panel.statusArea['$uuid']; const [x, y] = b.get_transformed_position(); return [Math.round(x + b.width / 2), Math.round(y + b.height / 2)].join(' '); })()")"
+ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $icon_x, $icon_y); 'hover icon'" >/dev/null
+sleep 0.3
+ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.PRESSED); 'press icon'" >/dev/null
+sleep 0.2
+ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.RELEASED); "release icon"' >/dev/null
+sleep 3
+shown=$(terminal_shown)
+[[ "$shown" == "[true]" ]] || fail "clicking the panel icon did not show the terminal: $shown"
+
+# The secondary click is the other half, and the two are easy to get wrong
+# together: the shell opens a panel menu from a click gesture that claims the
+# press on any button, which once left the primary click opening the menu.
+# So both are measured, and the menu is read for the items it offers.
+ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_SECONDARY, imports.gi.Clutter.ButtonState.PRESSED); 'press icon'" >/dev/null
+sleep 0.2
+ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_SECONDARY, imports.gi.Clutter.ButtonState.RELEASED); "release icon"' >/dev/null
+sleep 1
+menu=$(ev "(() => { const b = Main.panel.statusArea['$uuid']; return JSON.stringify([b.menu.isOpen, b.menu._getMenuItems().map(i => i.label ? i.label.text : '-')]); })()")
+python3 - "$menu" <<'PY_MENU' || fail "the secondary click did not open the menu as expected: $menu"
+import json, sys
+is_open, labels = json.loads(sys.argv[1])
+assert is_open, 'the menu stayed closed'
+for label in ('New Tab', 'Split Right', 'Command Palette', 'Preferences'):
+    assert label in labels, (label, labels)
+print('headless: the menu carries the window actions')
+PY_MENU
+[[ "$(terminal_shown)" == "[true]" ]] \
+  || fail 'the secondary click hid the terminal instead of opening the menu'
+ev "Main.panel.statusArea['$uuid'].menu.close(); 'closed'" >/dev/null
+sleep 1
+ext_settings set panel-icon false
+sleep 1
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
+  || fail 'panel icon stayed in the top bar after the setting was turned off'
+step 'the panel icon toggles on the primary click, opens its menu on the secondary and leaves cleanly'
+
+# Keyboard resize steps the size setting, and only while the terminal has
+# focus.
+ext_settings set size 40
+# Combinations the shell does not already own. <Super><Alt>Up and Down are
+# shift-overview-up and down out of the box: binding those gets the overview
+# as well, and the resize bindings are NORMAL mode only, so the next key goes
+# nowhere.
+ext_settings set size-inc "['<Control><Alt>bracketright']"
+ext_settings set size-dec "['<Control><Alt>bracketleft']"
+sleep 1
+ev 'global.__testKbd = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE); "kbd"' >/dev/null
+press_combo() {
+  for k in Control_L Alt_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Alt_L Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 1
+  [[ "$(ev 'Main.overview.visible ? "overview" : "desktop"')" == desktop ]] \
+    || fail "the $1 combination opened the overview, so the shell owns it"
+}
+press_ctrl() {
+  for k in Control_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 1
+}
+ext_call Show >/dev/null
+sleep 2
+press_combo bracketright
+grown=$(ext_settings get size)
+[[ "$grown" == "45" ]] || fail "the grow shortcut expected size 45, got $grown"
+press_combo bracketleft
+press_combo bracketleft
+shrunk=$(ext_settings get size)
+[[ "$shrunk" == "35" ]] || fail "the shrink shortcut expected size 35, got $shrunk"
+ext_call Hide >/dev/null
+sleep 2
+press_combo bracketright
+hidden_size=$(ext_settings get size)
+[[ "$hidden_size" == "35" ]] || fail "the shortcut resized a hidden terminal: $hidden_size"
+ext_settings reset size-inc
+ext_settings reset size-dec
+ext_settings set size 40
+step 'the resize shortcuts step the size only while focused'
+
+# The appearance is a config file of its own, written by the extension and
+# passed before the pinned one so that file still wins. A change has to reach
+# the terminal that is already open: Ghostty reloads its files on SIGUSR2,
+# while the command line stays as it was started with.
+appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
+[[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
+# The bar at the bottom is this extension's own choice of default. The other
+# four lines are there for one reason: a window with no title bar has nowhere
+# for GTK to put the new tab button, the open tabs button or the menu with
+# the splits, and Ghostty binds no key to the overview either. Every other
+# appearance key still defaults to silence.
+default_lines=$(grep -vE '^(#|$)' "$appearance_conf" | sort || true)
+wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' 'gtk-tabs-location = bottom' \
+  "gtk-custom-css = ?${appearance_conf%.conf}.css" \
+  'keybind = ctrl+shift+g=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
+[[ "$default_lines" == "$wanted" ]] \
+  || fail "the default appearance file says something else: $default_lines"
+
+# A dark theme and then a light one, on the terminal that is already open.
+ext_call Show >/dev/null
+sleep 3
+ext_settings set theme "Builtin Dark"
+sleep 3
+gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+  --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/theme-dark.png" >/dev/null
+dark=$(strip_luminance "$sandbox/theme-dark.png")
+ext_settings set theme "Builtin Light"
+sleep 3
+gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+  --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/theme-light.png" >/dev/null
+light=$(strip_luminance "$sandbox/theme-light.png")
+grep -q '^theme = Builtin Light' "$appearance_conf" \
+  || fail "the theme did not reach the file: $(cat "$appearance_conf")"
+grep -q 'received SIGUSR2, reloading configuration' "$sandbox/shell.log" \
+  || fail 'Ghostty was never asked to reload its configuration'
+[[ "$light" -gt $((dark + 40)) ]] \
+  || fail "the theme did not change the open terminal: dark $dark, light $light"
+step "a theme change reaches the open terminal (luminance $dark then $light)"
+
+ext_settings set tab-bar bottom
+ext_settings set tab-bar-always true
+ext_settings set override-opacity true
+ext_settings set opacity 0.8
+ext_settings set font-size 13
+ext_settings set padding 8
+ext_settings set cursor-style bar
+ext_settings set cursor-blink off
+ext_settings set confirm-close off
+ext_settings set window-theme dark
+ext_settings set theme-dark 'Builtin Dark'
+ext_settings set tab-overview-shortcut 'ctrl+shift+g'
+ext_settings set tab-bar-buttons true
+sleep 2
+python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wrong: $(cat "$appearance_conf")"
+import sys
+lines = [l for l in sys.argv[1].split('\n') if l and not l.startswith('#')]
+for key in ('gtk-tabs-location = bottom', 'window-show-tab-bar = always',
+            'background-opacity = 0.8', 'theme = light:Builtin Light,dark:Builtin Dark',
+            'window-theme = dark', 'font-size = 13', 'window-padding-x = 8',
+            'window-padding-y = 8', 'cursor-style = bar',
+            'cursor-style-blink = false', 'confirm-close-surface = false',
+            'keybind = ctrl+shift+g=toggle_tab_overview',
+            'gtk-titlebar-style = tabs'):
+    assert key in lines, (key, lines)
+print('headless: every appearance setting is in the file')
+PY_FILE
+
+# The buttons are the only pointer route to a new tab and to the overview,
+# and GTK only draws them when the tab bar stands in for the title bar.
+# Turning them off has to take that line out again.
+ext_settings set tab-bar-buttons false
+sleep 2
+! grep -q '^gtk-titlebar-style' "$appearance_conf" \
+  || fail "the buttons stayed on: $(grep '^gtk-titlebar-style' "$appearance_conf")"
+ext_settings set tab-bar-buttons true
+sleep 2
+grep -q '^gtk-titlebar-style = tabs' "$appearance_conf" \
+  || fail "the buttons did not come back: $(cat "$appearance_conf")"
+# A bar that is not drawn has nothing to hold them.
+ext_settings set tab-bar hidden
+sleep 2
+! grep -q '^gtk-titlebar-style' "$appearance_conf" \
+  || fail 'a hidden bar still asked for buttons'
+ext_settings reset tab-bar
+sleep 2
+step 'the tab bar buttons come and go, and a hidden bar has none'
+
+# What the bar brings along and a drop-down has no use for: the window
+# controls and the main menu button, hidden through a CSS file of their own
+# since Ghostty has no setting for either. Both default to hidden, so the
+# file is there to begin with and asking for the buttons back removes it.
+chrome_css="${appearance_conf%.conf}.css"
+[[ -f "$chrome_css" ]] || fail "no CSS file at $chrome_css"
+grep -q "^gtk-custom-css = ?$chrome_css\$" "$appearance_conf" \
+  || fail "the appearance file does not point at the CSS: $(cat "$appearance_conf")"
+css_body=$(cat "$chrome_css")
+[[ "$css_body" == *windowcontrols* ]] || fail 'the CSS leaves the window controls'
+[[ "$css_body" == *'box > menubutton'* ]] || fail 'the CSS leaves the main menu'
+# The dropdown that opens the splits is a menu button too, inside
+# `splitbutton`, and a selector reaching it would take the splits away.
+[[ "$css_body" != *splitbutton* ]] || fail 'the CSS claims the splits dropdown'
+ext_settings set tab-bar-window-controls true
+ext_settings set tab-bar-menu true
+sleep 2
+[[ ! -f "$chrome_css" ]] || fail "the CSS file stayed: $(cat "$chrome_css")"
+! grep -q '^gtk-custom-css' "$appearance_conf" \
+  || fail "the appearance file still points at CSS: $(grep '^gtk-custom-css' "$appearance_conf")"
+ext_settings reset tab-bar-window-controls
+ext_settings reset tab-bar-menu
+sleep 2
+[[ -f "$chrome_css" ]] || fail 'the CSS file did not come back'
+step 'the window controls and the main menu are hidden by a CSS file'
+
+# A value that is not a plain combination writes no keybind at all: Ghostty
+# would take the bad line as a warning in a log nobody reads.
+ext_settings set tab-overview-shortcut 'ctrl+shift+g=quit'
+sleep 2
+! grep -q '^keybind' "$appearance_conf" \
+  || fail "a bad combination reached the file: $(grep '^keybind' "$appearance_conf")"
+ext_settings set tab-overview-shortcut 'ctrl+shift+g'
+sleep 2
+grep -q '^keybind = ctrl+shift+g=toggle_tab_overview' "$appearance_conf" \
+  || fail "the overview keybind did not come back: $(cat "$appearance_conf")"
+step 'a bad overview combination is kept out of the config'
+
+# Up to here the overview shortcut was only ever read back out of the config
+# file, which proves a line was written, not that a key opens a grid of tabs.
+# Ghostty draws that overview inside its own window and tells the shell
+# nothing about it, so pixels are the only witness.
+#
+# Keys had to reach the client for this, and they did not: a headless shell
+# keeps Clutter's key focus on its own overview chrome, which takes every key
+# before a Wayland client is offered one. Compositor keybindings still fire,
+# which is why nothing here had noticed. Clearing it hands the keyboard to
+# the focused window the way a real session does.
+ext_call Show >/dev/null
+sleep 3
+ev 'global.stage.set_key_focus(null); "cleared"' >/dev/null
+focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : "none"')
+[[ "$focused" == "is.abn.GhosttyQuickTerminal" ]] \
+  || fail "the terminal has no keyboard focus to press anything at: $focused"
+
+press_shift_ctrl() {
+  for k in Control_L Shift_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Shift_L Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 3
+}
+overview_shot() {
+  gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+    --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/ov-$1.png" >/dev/null
+  [[ -s "$sandbox/ov-$1.png" ]] || fail "no screenshot taken for $1"
+}
+# Share of sampled pixels that really differ. A bounding box would call a
+# blinking cursor and a clock most of the screen.
+changed_pct() {
+  python3 - "$sandbox/ov-$1.png" "$sandbox/ov-$2.png" <<'PY'
+import sys
+import gi
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf
+a = GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])
+b = GdkPixbuf.Pixbuf.new_from_file(sys.argv[2])
+if (a.get_width(), a.get_height()) != (b.get_width(), b.get_height()):
+    raise SystemExit('the two screenshots are different sizes')
+pa, pb = a.get_pixels(), b.get_pixels()
+sa, sb = a.get_rowstride(), b.get_rowstride()
+ca, cb = a.get_n_channels(), b.get_n_channels()
+changed = count = 0
+for y in range(0, a.get_height(), 4):
+    for x in range(0, a.get_width(), 4):
+        oa, ob = y * sa + x * ca, y * sb + x * cb
+        if max(abs(pa[oa + i] - pb[ob + i]) for i in range(3)) > 12:
+            changed += 1
+        count += 1
+print(round(1000 * changed / count))
+PY
+}
+
+overview_shot bare
+# Letters first: if typing does not show, a shortcut that does nothing cannot
+# be told apart from a terminal that never heard it, and the rest is noise.
+for _ in 1 2 3 4 5 6; do
+  ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_w, imports.gi.Clutter.KeyState.PRESSED); 'd'" >/dev/null
+  ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_w, imports.gi.Clutter.KeyState.RELEASED); 'u'" >/dev/null
+done
+sleep 3
+overview_shot typed
+typed_pm=$(changed_pct bare typed)
+[[ "$typed_pm" -gt 0 ]] \
+  || fail 'typing never reached the terminal, so no shortcut of its own can be measured'
+
+# A second tab, so an overview has a grid to draw rather than one thumbnail.
+press_shift_ctrl t
+overview_shot before
+# Then a combination Ghostty does nothing with, to size up the noise a
+# cursor and a clock make on their own.
+press_shift_ctrl F9
+overview_shot control
+control_pm=$(changed_pct before control)
+press_shift_ctrl g
+overview_shot after
+after_pm=$(changed_pct before after)
+[[ "$after_pm" -gt $((control_pm * 3)) && "$after_pm" -ge 10 ]] \
+  || fail "the overview shortcut changed $((after_pm / 10)).$((after_pm % 10))% of the screen against $((control_pm / 10)).$((control_pm % 10))% for a combination that does nothing"
+
+# Pressing it again is the obvious way to put the overview away and it is
+# not one: Ghostty answers its keybinds on a terminal surface, and the open
+# overview is not one, so the key falls through to GTK. That is what this
+# guards. With `ctrl+shift+d`, the combination this used to default to, GTK
+# answered with `Do you want to use GTK Inspector?` over the terminal.
+press_shift_ctrl g
+overview_shot again
+[[ "$(changed_pct after again)" -le 10 ]] \
+  || fail 'pressing the overview shortcut twice brought something else up, GTK'\''s inspector most likely'
+
+# Escape is what closes it, which is the one thing a user has to be told.
+ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.PRESSED); 'd'" >/dev/null
+ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.RELEASED); 'u'" >/dev/null
+sleep 3
+overview_shot closed
+closed_pm=$(changed_pct before closed)
+[[ "$closed_pm" -lt $((after_pm / 2)) ]] \
+  || fail "Escape did not close the overview: $closed_pm against $after_pm"
+step 'the overview shortcut opens the tab grid, and Escape closes it'
+
+# Restarting the terminal has to pass both files, appearance first.
+pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
+kill "$pid"
+sleep 2
+ext_call Show >/dev/null
+sleep 5
+pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
+cmdline=$(tr '\0' '\n' < "/proc/$pid/cmdline")
+python3 - "$cmdline" "$appearance_conf" <<'PY_FLAGS' || fail "config files are missing or misordered: $cmdline"
+import sys
+args = sys.argv[1].split('\n')
+files = [a for a in args if a.startswith('--config-file=')]
+assert len(files) == 2, files
+# The appearance is optional, marked with a leading ?, because it lives in
+# the runtime directory and the terminal has to start without it.
+assert files[0] == f'--config-file=?{sys.argv[2]}', files
+assert files[1].endswith('quick-terminal.conf'), files
+print('headless: appearance file first, pinned file last')
+PY_FLAGS
+for key in tab-bar tab-bar-always override-opacity opacity theme theme-dark \
+  window-theme font-size padding cursor-style cursor-blink confirm-close; do
+  ext_settings reset "$key"
+done
+step 'appearance reaches Ghostty as its own config file'
+
+# The tab menu is a replaced resource, which leaves its proof on the process:
+# the environment names the overlay and the file it names is the menu. Read
+# back from /proc rather than from the extension, so this is Ghostty's view
+# of it and not ours.
+overlay=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^G_RESOURCE_OVERLAYS=//p')
+[[ -n "$overlay" ]] || fail 'Ghostty was launched with no resource overlay'
+python3 - "$overlay" "$uuid" <<'PY_TABMENU' || fail "the tab menu overlay is not what it should be: $overlay"
+import re, sys
+resource, _, path = sys.argv[1].partition('=')
+assert re.fullmatch(r'/com/mitchellh/ghostty/ui/[\d.]+/window\.ui', resource), resource
+ui = open(path, encoding='utf-8').read()
+# The element itself, counted open to close, since Ghostty's own menus carry
+# the splits and the configuration and only this one is ours to judge.
+start = ui.index('<menu id="tab_context_menu">')
+depth = 0
+for tag in re.finditer(r'<(/?)menu[\s>]', ui[start:]):
+    depth += -1 if tag.group(1) else 1
+    if depth == 0:
+        menu = ui[start:start + tag.start()]
+        break
+else:
+    raise AssertionError('the tab menu is never closed')
+actions = re.findall(r'<attribute name="action">([^<]+)', menu)
+assert actions[0] == 'win.prompt-context-tab-title', actions
+assert actions[1:] == [
+    'win.new-tab', 'win.toggle-command-palette', 'app.new-window-command',
+], actions
+# The one item that is not an action Ghostty has: a window running the
+# command that opens these preferences.
+command = re.search(r'<attribute name="target" type="as">([^<]+)', menu)
+assert command, menu
+assert command.group(1) == f"['-e','gnome-extensions','prefs','{sys.argv[2]}']", command.group(1)
+assert 'translatable=' not in menu.replace(
+    '<attribute name="label" translatable="yes">Change Tab Title', '', 1), menu
+print('headless: the menu is Ghostty\u2019s item, a new tab, the palette and the preferences')
+PY_TABMENU
+step 'the tab menu is written into the process and carries the preferences command'
+
+# A monitor setting naming an output that is not connected falls back to the
+# Ghostty config instead of leaving the terminal unplaced.
+ext_settings set monitor DP-99
+sleep 2
+rect=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return {rect:[r.x,r.y,r.width,r.height], monitor:w.get_monitor()}; })())')
+python3 - "$rect" <<'PY_MON' || fail "unknown connector left the terminal unplaced: $rect"
+import json, sys
+d = json.loads(sys.argv[1])
+assert d['monitor'] == 0, d
+assert d['rect'][0] == 0 and d['rect'][2] == 1280, d
+PY_MON
+for value in focused primary pointer; do
+  ext_settings set monitor "$value"
+  sleep 1
+  mon=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_monitor()')
+  [[ "$mon" == "0" ]] || fail "monitor=$value placed the terminal on monitor $mon"
+done
+ext_settings reset monitor
+step 'the monitor setting resolves and falls back'
+
+# Maximized fills the work area and leaves the size and span alone, which is
+# what puts the terminal back when it is turned off.
+ext_settings set size 35
+ext_settings set span 60
+sleep 2
+before=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; })())')
+ext_settings set maximize true
+sleep 2
+maxed=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); const a = Main.layoutManager.getWorkAreaForMonitor(w.get_monitor()); return [r.x===a.x && r.y===a.y && r.width===a.width && r.height===a.height, a.width, a.height]; })())')
+[[ "$maxed" == "[true"* ]] || fail "maximize did not fill the work area: $maxed"
+[[ "$(ext_settings get size)" == "35" && "$(ext_settings get span)" == "60" ]] \
+  || fail "maximize overwrote the size or the span: $(ext_settings get size) $(ext_settings get span)"
+ext_settings set maximize false
+sleep 2
+after=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; })())')
+[[ "$after" == "$before" ]] || fail "the terminal did not go back: $before then $after"
+ext_settings set size 40
+ext_settings reset span
+step 'maximize fills the work area and goes back'
+
+# Mutter hands a maximized window the whole work area and overrules
+# move_resize_frame, so a window maximized behind the extension's back, which
+# Ghostty's own config and keybinds can do, has to be taken back before it is
+# placed. Half of 800 minus the panel is nowhere near a maximized window.
+ext_call Show >/dev/null
+sleep 2
+win='global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal")'
+ev "(() => { const w = $win; w.maximize(); return 'asked'; })()" >/dev/null
+sleep 3
+[[ "$(ev "JSON.stringify($win.is_maximized())")" == "True" || "$(ev "JSON.stringify($win.is_maximized())")" == "true" ]] \
+  || fail 'the window did not maximize, so the step proves nothing'
+ext_settings set size 50
+sleep 3
+state=$(ev "JSON.stringify((() => { const w = $win; const r = w.get_frame_rect(); const a = Main.layoutManager.getWorkAreaForMonitor(w.get_monitor()); return [w.is_maximized(), r.height, Math.round(a.height / 2)]; })())")
+python3 - "$state" <<'PY2' || fail "a maximized window was not taken back: $state"
+import json, sys
+maxed, height, half = json.loads(sys.argv[1].lower())
+assert maxed is False, f'still maximized: {height}'
+assert abs(height - half) <= 2, f'height {height} is not half the work area {half}'
+PY2
+ext_settings set size 40
+sleep 2
+step 'a window maximized behind our back is taken back'
+
+# The shortcut, which is the only way to reach maximize without opening the
+# preferences, and like the resize ones it waits for a focused terminal.
+ext_settings set toggle-maximize "['<Control><Alt>m']"
+sleep 1
+press_combo m
+[[ "$(ext_settings get maximize)" == "true" ]] \
+  || fail "the shortcut did not maximize: $(ext_settings get maximize)"
+press_combo m
+[[ "$(ext_settings get maximize)" == "false" ]] \
+  || fail "the shortcut did not go back: $(ext_settings get maximize)"
+ext_call Hide >/dev/null
+sleep 2
+press_combo m
+[[ "$(ext_settings get maximize)" == "false" ]] \
+  || fail 'the shortcut maximized a hidden terminal'
+ext_settings reset toggle-maximize
+ext_call Show >/dev/null
+sleep 2
+step 'the maximize shortcut needs a focused terminal'
+
+# The shortcut that opens the terminal is the first thing anyone touches, and
+# nothing here had ever pressed it. The default is what gets pressed, not a
+# combination chosen to pass, because a default no keyboard can type is how
+# this came to be looked at: the old one was `<Control>grave`, and a Spanish
+# layout has masculine on that key and grave only as a dead key.
+ext_settings reset toggle
+sleep 1
+ext_call Hide >/dev/null
+sleep 2
+press_ctrl Escape
+sleep 2
+opened=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/GhosttyQuickTerminal \
+  --method org.freedesktop.DBus.Properties.Get is.abn.GhosttyQuickTerminal Visible)
+[[ "$opened" == "(<true>,)" ]] \
+  || fail "the default shortcut did not open the terminal: $opened"
+press_ctrl Escape
+sleep 2
+closed=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/GhosttyQuickTerminal \
+  --method org.freedesktop.DBus.Properties.Get is.abn.GhosttyQuickTerminal Visible)
+[[ "$closed" == "(<false>,)" ]] \
+  || fail "the default shortcut did not close the terminal: $closed"
+ext_call Show >/dev/null
+sleep 2
+step 'the default shortcut opens and closes the terminal'
+
+# Ghostty's menu is reached through the actions GTK publishes for the window,
+# and the address comes off the window itself. If Mutter ever stops carrying
+# it on Wayland the menu goes dead without a word, so the address is checked
+# and then used.
+gtk_addr=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); return [w.get_gtk_unique_bus_name(), w.get_gtk_window_object_path()]; })())')
+read -r bus_name obj_path <<<"$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); print(a[0] or "", a[1] or "")' "$gtk_addr")"
+[[ -n "$bus_name" && -n "$obj_path" ]]   || fail "the window does not say where its actions are: $gtk_addr"
+actions=$(gdbus call --session --dest "$bus_name" --object-path "$obj_path"   --method org.gtk.Actions.List 2>&1)
+python3 - "$actions" <<'PY_ACTIONS' || fail "the window is missing menu actions: $actions"
+import ast, sys
+published = set(ast.literal_eval(sys.argv[1].strip())[0])
+wanted = {'new-tab', 'split-right', 'split-left', 'split-down', 'split-up',
+          'toggle-command-palette'}
+assert wanted <= published, sorted(wanted - published)
+print('headless: every menu action is published by the window')
+PY_ACTIONS
+step 'the window says where its actions are and has the ones the menu offers'
+
+# The resize shortcuts are bound by default, which only works because they
+# are registered while the terminal is on screen and handed back when it
+# hides. Measured through the size, which is the only thing the keystroke
+# can change.
+ext_call Hide >/dev/null
+sleep 2
+ext_settings set size 40
+press_ctrl Down
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut resized a hidden terminal: $(ext_settings get size)"
+ext_call Show >/dev/null
+sleep 3
+# The harness drops from the top, so down is the way the free edge travels
+# and therefore the way the terminal grows.
+press_ctrl Down
+grown=$(ext_settings get size)
+[[ "$grown" == "45" ]] || fail "the shortcut did not grow a visible terminal: $grown"
+press_ctrl Up
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut did not shrink it back: $(ext_settings get size)"
+ext_call Hide >/dev/null
+sleep 2
+press_ctrl Down
+[[ "$(ext_settings get size)" == "40" ]] \
+  || fail "the shortcut was not handed back on hide: $(ext_settings get size)"
+ext_call Show >/dev/null
+sleep 3
+ext_settings set size 40
+step 'the resize shortcuts come and go with the terminal'
+
+# The position override has to beat what Ghostty's own config said, which in
+# this sandbox is the default top.
+ext_settings set position left
+sleep 2
+placed=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$placed" == "[0,512]" ]] \
+  || fail "the position override did not drop it on the left: $placed"
+ext_settings reset position
+sleep 2
+back=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$back" == "[0,1280]" ]] \
+  || fail "resetting the position did not return to the Ghostty config: $back"
+step 'the position override beats the Ghostty config and gives it back'
+
+# The Spanish catalogue has to survive packing: it is compiled by the packer,
+# not kept in the tree, so a bundle without it is the failure to catch.
+mo=$sandbox/data/gnome-shell/extensions/$uuid/locale/es/LC_MESSAGES/ghostty-quick-terminal.mo
+[[ -s "$mo" ]] || fail "the Spanish catalogue is not in the installed bundle"
+# Read into a variable rather than piped into grep. Under `pipefail` a
+# `grep -q` closes the pipe on its first match, the writer dies of SIGPIPE,
+# and the 141 comes back as the exit status of the whole pipeline: the step
+# then fails on a catalogue that is perfectly fine, and only sometimes,
+# depending on whether the writer finished first. 28 failures in 40 tries.
+catalogue=$(msgunfmt "$mo")
+grep -q '^msgid "Preferences"' <<<"$catalogue" \
+  || fail "the installed catalogue does not carry the menu strings: $(grep -c '^msgid' <<<"$catalogue") messages"
+step 'the Spanish catalogue is installed and compiled'
+
+# Ghostty binds ctrl+enter to toggle_fullscreen and ctrl+shift+n to
+# new_window, and neither can work on a window the shell places: the first
+# is undone at placement, the second opens a window with no decoration that
+# nothing then moves or closes. The pinned config unbinds both, so the keys
+# reach whatever is running in the terminal instead.
+pinned=$sandbox/data/gnome-shell/extensions/$uuid/quick-terminal.conf
+[[ -s "$pinned" ]] || fail "no pinned config at $pinned"
+# Asked of Ghostty through XDG_CONFIG_HOME rather than --config-file. That
+# flag does not work on +list-keybinds: it exits 1 with no output at all for
+# any file, even one holding a single comment, which makes "the binding is
+# gone" impossible to tell from "nothing came back" and is exactly the false
+# pass this step was written with the first time.
+probe=$(mktemp -d)
+mkdir -p "$probe/ghostty"
+cp "$pinned" "$probe/ghostty/config"
+stock=$(ghostty +list-keybinds) || fail 'ghostty +list-keybinds failed'
+unbound=$(XDG_CONFIG_HOME="$probe" ghostty +list-keybinds) \
+  || fail 'ghostty +list-keybinds failed with the pinned config'
+rm -rf "$probe"
+for combo in ctrl+enter ctrl+shift+n; do
+  grep -q "^keybind = $combo=" <<<"$stock" \
+    || fail "Ghostty no longer binds $combo, so there is nothing to unbind"
+  ! grep -q "^keybind = $combo=" <<<"$unbound" \
+    || fail "$combo is still bound: $(grep "^keybind = $combo=" <<<"$unbound")"
+done
+# The counts, so an empty answer cannot pass as two bindings removed.
+before=$(grep -c '^keybind' <<<"$stock")
+after=$(grep -c '^keybind' <<<"$unbound")
+[[ "$before" -gt 0 && $((before - after)) -eq 2 ]] \
+  || fail "the pinned config changed $((before - after)) bindings of $before, wanted 2"
+# The Preferences item in the tab menu is a window running a command, and it
+# goes away when the command does. `wait-after-command` would keep it, with
+# no decoration and nothing that closes it, so the pinned file turns it off
+# where a user's own config cannot reach. Asked both ways, since a key
+# Ghostty had dropped would also answer nothing.
+probe=$(mktemp -d)
+mkdir -p "$probe/ghostty"
+printf 'wait-after-command = true\n' > "$probe/ghostty/config"
+grep -q '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)" \
+  || fail 'Ghostty no longer reports wait-after-command, so the check below proves nothing'
+printf 'wait-after-command = true\nconfig-file = %s\n' "$pinned" > "$probe/ghostty/config"
+# Counting none is the answer wanted here, and grep calls that a failure.
+kept=$(grep -c '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)" || true)
+rm -rf "$probe"
+[[ "$kept" -eq 0 ]] \
+  || fail 'the pinned config no longer turns wait-after-command off'
+step 'the pinned config hands the keys it cannot honour back to the terminal'
+
+# A partial span covers part of the edge, where the alignment decides which
+# part. The monitor is 1280 wide, so half of it is 640.
+ext_settings set span 50
+for pair in 'start 0' 'center 320' 'end 640'; do
+  read -r alignment expected_x <<<"$pair"
+  ext_settings set alignment "$alignment"
+  sleep 2
+  spanned=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+  [[ "$spanned" == "[$expected_x,640]" ]] \
+    || fail "span 50 aligned $alignment expected [$expected_x,640], got $spanned"
+done
+ext_settings reset span
+ext_settings reset alignment
+sleep 2
+full=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.width]; })())')
+[[ "$full" == "[0,1280]" ]] || fail "the default span is not the full width any more: $full"
+step 'a partial span is aligned on its edge'
+
+# The preferences run in their own process, so a broken import or a widget
+# API that is not there only shows up when they are opened for real. The
+# host is normally activated by the bus; starting it here keeps its log,
+# where a failed load is reported, out of the terminal.
+gjs -m /usr/share/gnome-shell/org.gnome.Shell.Extensions > "$sandbox/prefs.log" 2>&1 &
+prefs_pid=$!
+trap 'kill $prefs_pid $keyboard_pid $shell_pid 2>/dev/null; wait $prefs_pid $keyboard_pid $shell_pid 2>/dev/null' EXIT
+for _ in $(seq 15); do
+  sleep 1
+  owner=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner org.gnome.Shell.Extensions 2>/dev/null || true)
+  if [[ "$owner" == *true* ]]; then
+    break
+  fi
+done
+gdbus call --session --dest org.gnome.Shell.Extensions \
+  --object-path /org/gnome/Shell/Extensions \
+  --method org.gnome.Shell.Extensions.OpenExtensionPrefs "$uuid" '' '{}' >/dev/null
+# The dialog is an Adw.PreferencesWindow with no GtkApplication behind it,
+# so there is no application id to match on: the title is the extension name.
+prefs_name=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' \
+  "$sandbox/data/gnome-shell/extensions/$uuid/metadata.json")
+prefs_window='[]'
+for _ in $(seq 20); do
+  sleep 1
+  prefs_window=$(ev "JSON.stringify(global.get_window_actors().map(a=>a.meta_window).map(w=>w.get_title()).filter(t=>t===\"$prefs_name\"))")
+  [[ "$prefs_window" == '[]' ]] || break
+done
+if [[ "$prefs_window" == '[]' ]]; then
+  ev 'JSON.stringify(global.get_window_actors().map(a=>a.meta_window).map(w=>[w.get_title(),w.get_gtk_application_id(),w.get_wm_class()]))' >&2 || true
+  sed -n '1,30p' "$sandbox/prefs.log" >&2
+  fail 'the preferences window never appeared'
+fi
+# A dialog that throws while building still opens, showing an error page
+# instead of the rows, and says so in the log.
+if grep -q 'Failed to open preferences' "$sandbox/prefs.log"; then
+  fail "the preferences failed to load: $(grep -m1 -A4 'Failed to open preferences' "$sandbox/prefs.log")"
+fi
+# Reaching the rows means the conflict scan over the GSettings schemas ran:
+# the shortcut rows are built with it.
+if grep -qE 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log"; then
+  fail "the preferences logged an error: $(grep -m1 -E 'JS ERROR|shortcutConflicts|desktopShortcuts' "$sandbox/prefs.log")"
+fi
+step 'the preferences open and build their rows'
+
+# The terminal is kept above other windows, so without help it covers the
+# preferences opened to change it, and focusing them trips autohide.
+qt_find='global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal")'
+prefs_find="global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_title()===\"$prefs_name\")"
+prefs_on_top() {
+  ev "(() => { const t = $qt_find, p = $prefs_find; const order = global.display.sort_windows_by_stacking([t, p]); return String(order[1] === p && p.above); })()"
+}
+ext_settings set autohide on
+ext_call Show >/dev/null
+sleep 2
+[[ "$(prefs_on_top)" == *true* ]] || fail 'the terminal covers the preferences'
+ev "$qt_find.activate(global.get_current_time()); 'activated'" >/dev/null
+sleep 1
+[[ "$(prefs_on_top)" == *true* ]] || fail 'raising the terminal covers the preferences'
+ev "$prefs_find.activate(global.get_current_time()); 'activated'" >/dev/null
+sleep 2
+focused=$(ev 'global.display.focus_window?.get_title()')
+[[ "$focused" == *"$prefs_name"* ]] || fail "the preferences did not take the focus: $focused"
+shown=$(terminal_shown)
+[[ "$shown" == "[true]" ]] || fail "focusing the preferences hid the terminal: $shown"
+ext_call Hide >/dev/null
+sleep 2
+above=$(ev "String($prefs_find.above)")
+[[ "$above" == *false* ]] || fail 'the preferences stay above other windows with the terminal hidden'
+ext_settings reset autohide
+ext_call Show >/dev/null
+sleep 2
+step 'the preferences stay above the terminal and do not trip autohide'
+kill $prefs_pid 2>/dev/null
+wait $prefs_pid 2>/dev/null || true
+trap 'kill $keyboard_pid $shell_pid 2>/dev/null; wait $keyboard_pid $shell_pid 2>/dev/null' EXIT
+sleep 2
+
 # A missing Ghostty must be logged, not thrown. End the running terminal
 # first so the next toggle has to launch.
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')
@@ -544,8 +1301,12 @@ if kill -0 "$pid" 2>/dev/null; then fail "Ghostty $pid survived disable"; fi
 [[ "$(ev 'globalThis.qtShownOnDisable')" == 0 ]] || fail 'hidden terminal was shown again during disable'
 step 'disable ended the hidden terminal without showing it'
 
-if grep -A3 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" | grep -qE "$uuid|GhosttyQuickTerminal"; then
-  grep -A8 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" | grep -B2 -A6 -E "$uuid|GhosttyQuickTerminal" >&2
+# Same reason as the catalogue step, and this one mattered more: a SIGPIPE
+# here comes back as a false `if`, so a session full of extension errors
+# would have gone through as a clean one.
+errors=$(grep -A3 -E 'JS ERROR|Gjs-CRITICAL|Shell-CRITICAL' "$sandbox/shell.log" || true)
+if grep -qE "$uuid|GhosttyQuickTerminal" <<<"$errors"; then
+  grep -B2 -A6 -E "$uuid|GhosttyQuickTerminal" <<<"$errors" >&2
   fail 'shell log has errors from the extension'
 fi
 # Mutter's own assertion on an unbalanced uninhibit names no extension.

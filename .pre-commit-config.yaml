@@ -96,6 +96,13 @@ repos:
         pass_filenames: false
         files: ^src/schemas/
 
+      - id: po-check
+        name: translation catalogues compile and cover the template
+        entry: make po/check
+        language: system
+        pass_filenames: false
+        files: ^po/
+
       - id: metadata-check
         name: metadata.json is fit for extensions.gnome.org
         entry: make metadata/check

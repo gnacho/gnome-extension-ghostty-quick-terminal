@@ -3,15 +3,209 @@
   <schema id="org.gnome.shell.extensions.ghostty-quick-terminal"
           path="/org/gnome/shell/extensions/ghostty-quick-terminal/">
     <key name="toggle" type="as">
-      <default><![CDATA[['<Control>grave']]]></default>
+      <default><![CDATA[['<Control>Escape']]]></default>
       <summary>Toggle shortcut</summary>
-      <description>Shows, focuses or hides the quick terminal.</description>
+      <description>Shows, focuses or hides the quick terminal. Ctrl+Escape because it is on every keyboard and GNOME leaves it free: the desktop takes Alt+Escape, Ctrl+Alt+Escape and Super+Shift+Escape, not this one. A key next to the 1 would be the usual choice for a drop-down, but it is not grave on most layouts: a Spanish keyboard has masculine there and grave only as a dead key, which no shortcut can use.</description>
+    </key>
+    <key name="size-inc" type="as">
+      <default><![CDATA[['<Control>Down']]]></default>
+      <summary>Grow shortcut</summary>
+      <description>Keybinding that grows the focused terminal along its drop axis. The default is the arrow pointing the way the free edge travels: a terminal dropping from the top grows downwards. Dropped from the bottom it grows the other way, so swap the two. Registered only while the terminal is on screen, so the combination stays with the rest of the desktop the rest of the time.</description>
+    </key>
+    <key name="size-dec" type="as">
+      <default><![CDATA[['<Control>Up']]]></default>
+      <summary>Shrink shortcut</summary>
+      <description>Keybinding that shrinks the focused terminal along its drop axis. The default is the arrow pointing the way the free edge travels, which for a terminal dropping from the top is back up towards the panel. Registered only while the terminal is on screen, so the combination stays with the rest of the desktop the rest of the time.</description>
     </key>
     <key name="size" type="i">
       <range min="10" max="100"/>
-      <default>40</default>
+      <default>80</default>
       <summary>Size</summary>
       <description>Percentage of the work area the terminal takes along the axis it drops from. Height for top and bottom, width for left and right, both for center.</description>
+    </key>
+    <key name="toggle-maximize" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Maximize shortcut</summary>
+      <description>Keybinding that fills the work area with the focused terminal and puts it back. Unset by default because the shell takes the combination for itself while it is set.</description>
+    </key>
+    <key name="maximize" type="b">
+      <default>false</default>
+      <summary>Maximized</summary>
+      <description>Fills the work area, leaving the size and span below untouched so that turning this off puts the terminal back where it was.</description>
+    </key>
+    <key name="span" type="i">
+      <range min="10" max="100"/>
+      <default>100</default>
+      <summary>Span</summary>
+      <description>Percentage of the work area the terminal takes across the axis it drops from. Width for top and bottom, height for left and right. Does not apply to center, which is sized on both axes by the size above.</description>
+    </key>
+    <key name="alignment" type="s">
+      <choices>
+        <choice value="start"/>
+        <choice value="center"/>
+        <choice value="end"/>
+      </choices>
+      <default>'center'</default>
+      <summary>Alignment</summary>
+      <description>Where a terminal narrower than the work area sits along the edge it drops from: start is left for top and bottom and top for left and right.</description>
+    </key>
+    <key name="monitor" type="s">
+      <default>'config'</default>
+      <summary>Monitor</summary>
+      <description>Monitor the terminal drops on: config follows quick-terminal-screen in the Ghostty config, focused uses the monitor of the focused window, primary and pointer force one of those, and any other value is a connector name such as DP-1. A connector that is not connected falls back to the Ghostty config.</description>
+    </key>
+    <key name="tab-bar" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="hidden"/>
+        <choice value="top"/>
+        <choice value="bottom"/>
+      </choices>
+      <default>'bottom'</default>
+      <summary>Tab bar</summary>
+      <description>Where Ghostty draws the tab bar of the quick terminal. Left and right are not offered because Ghostty does not have them. Hidden leaves the tabs reachable through the tab overview and the keyboard only.</description>
+    </key>
+    <key name="tab-bar-always" type="b">
+      <default>true</default>
+      <summary>Tab bar with a single tab</summary>
+      <description>Keeps the tab bar on screen with only one tab open. Off shows it as soon as there are two, which on a window with no title bar means the buttons for a new tab and for the tab overview are not there until something else has already opened a second tab.</description>
+    </key>
+    <key name="tab-bar-buttons" type="b">
+      <default>true</default>
+      <summary>Buttons in the tab bar</summary>
+      <description>Draws the tab bar as the title bar, which is the only arrangement where GTK shows the new tab button, the View Open Tabs button and the main menu holding the four splits. A drop-down has no title bar of its own, so with this off there is no button for any of them anywhere and the pointer cannot reach them at all. It also brings the window controls along, which belong to that same box.</description>
+    </key>
+    <key name="override-opacity" type="b">
+      <default>false</default>
+      <summary>Override the background opacity</summary>
+      <description>Uses the opacity below instead of the background-opacity from the Ghostty config.</description>
+    </key>
+    <key name="opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>0.95</default>
+      <summary>Background opacity</summary>
+      <description>Background opacity of the quick terminal when the override is on.</description>
+    </key>
+    <key name="position" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="top"/>
+        <choice value="bottom"/>
+        <choice value="left"/>
+        <choice value="right"/>
+        <choice value="center"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Position</summary>
+      <description>Edge the terminal drops from. The default takes quick-terminal-position from the Ghostty config.</description>
+    </key>
+    <key name="autohide" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Hide when it loses focus</summary>
+      <description>Hides the terminal as soon as another window takes the keyboard. The default takes quick-terminal-autohide from the Ghostty config.</description>
+    </key>
+    <key name="animation" type="i">
+      <range min="-1" max="2000"/>
+      <default>-1</default>
+      <summary>Animation duration</summary>
+      <description>Milliseconds the terminal takes to slide in and out. Zero drops it instantly and -1 takes quick-terminal-animation-duration from the Ghostty config.</description>
+    </key>
+    <key name="theme-dark" type="s">
+      <default>''</default>
+      <summary>Dark theme</summary>
+      <description>Ghostty theme used while the system asks for dark. Set along with the light one it becomes Ghostty's light:a,dark:b, so the terminal follows the system preference; empty uses the other one for both.</description>
+    </key>
+    <key name="window-theme" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="auto"/>
+        <choice value="system"/>
+        <choice value="light"/>
+        <choice value="dark"/>
+        <choice value="ghostty"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Window theme</summary>
+      <description>Which theme the window chrome follows. The default takes window-theme from the Ghostty config.</description>
+    </key>
+    <key name="font-size" type="i">
+      <range min="0" max="72"/>
+      <default>0</default>
+      <summary>Font size</summary>
+      <description>Point size of the terminal font. Zero takes font-size from the Ghostty config.</description>
+    </key>
+    <key name="padding" type="i">
+      <range min="-1" max="200"/>
+      <default>-1</default>
+      <summary>Window padding</summary>
+      <description>Pixels between the text and the window edge, on both axes. Minus one takes window-padding-x and window-padding-y from the Ghostty config.</description>
+    </key>
+    <key name="cursor-style" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="block"/>
+        <choice value="bar"/>
+        <choice value="underline"/>
+        <choice value="block_hollow"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Cursor style</summary>
+      <description>Shape of the cursor. The default takes cursor-style from the Ghostty config.</description>
+    </key>
+    <key name="cursor-blink" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Cursor blink</summary>
+      <description>Whether the cursor blinks. The default leaves it to the Ghostty config and to whatever is running in the terminal.</description>
+    </key>
+    <key name="tab-bar-window-controls" type="b">
+      <default>false</default>
+      <summary>Window controls in the tab bar</summary>
+      <description>Keeps the minimise and close buttons that GTK puts in the tab bar once it stands in for the title bar. Off hides them, which is the default: a drop-down cannot be minimised in any useful way and the key that opened it closes it again, so the buttons take room in a bar whose point is the tabs. Ghostty has no setting for this, so hiding them is done with a CSS file written next to the appearance one.</description>
+    </key>
+    <key name="tab-bar-menu" type="b">
+      <default>false</default>
+      <summary>Main menu button in the tab bar</summary>
+      <description>Keeps Ghostty's main menu button in the tab bar. Off hides it, which is the default: everything in it is also in the menu a right click on the terminal itself opens, including all four splits and the Ghostty config, and the new tab button keeps its own dropdown for the splits either way.</description>
+    </key>
+    <key name="tab-menu" type="b">
+      <default>true</default>
+      <summary>Window actions on the tab's context menu</summary>
+      <description>Adds a new tab, the command palette and the extension's own preferences to the menu a secondary click on a tab opens, which Ghostty ships with one item in it. Takes effect the next time the terminal starts, and needs GLib's gresource tool to read the interface file out of the installed Ghostty: without it the menu stays as Ghostty ships it.</description>
+    </key>
+    <key name="tab-overview-shortcut" type="s">
+      <default>'ctrl+shift+g'</default>
+      <summary>Tab overview keybind</summary>
+      <description>Ghostty keybinding that opens the native tab overview, written to the config file only the quick terminal reads so it never reaches a Ghostty window that has a title bar to click. Ghostty binds no key to the overview itself, which is why a drop-down with no title bar has no way to it. The overview is closed with Escape, not with this combination again: Ghostty answers its keybinds on a terminal surface, and the overview is not one. Empty writes nothing. The combination is Ghostty's own syntax, lower case and joined with plus signs.</description>
+    </key>
+    <key name="confirm-close" type="s">
+      <choices>
+        <choice value="config"/>
+        <choice value="on"/>
+        <choice value="off"/>
+      </choices>
+      <default>'config'</default>
+      <summary>Confirm before closing</summary>
+      <description>Asks before closing a tab or split with something still running in it. The default takes confirm-close-surface from the Ghostty config.</description>
+    </key>
+    <key name="theme" type="s">
+      <default>''</default>
+      <summary>Theme</summary>
+      <description>Ghostty theme for the quick terminal only. Empty keeps the theme from the Ghostty config.</description>
+    </key>
+    <key name="panel-icon" type="b">
+      <default>true</default>
+      <summary>Panel icon</summary>
+      <description>Shows a terminal button in the top bar that toggles the quick terminal.</description>
     </key>
     <key name="ghostty-command" type="s">
       <default>'ghostty'</default>
