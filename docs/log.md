@@ -370,6 +370,15 @@ elsewhere.
   for the clicked tab where it needs one and has none for closing, so the
   menu would close the selected tab instead; and moving a tab, because there
   is no action at all, only the keybinds.
+- Cut the tab menu down to what one tab is about after seeing it in use: the
+  four splits went, since the button beside the new tab one opens all four
+  from the same bar, and the Ghostty configuration went with them. In their
+  place, Preferences, which is the first item here pointing at no Ghostty
+  action at all. Decision record 0011 carries the reasoning and the
+  measurements, including why ddterm can do this plainly and this cannot.
+- Pinned `wait-after-command` off in `quick-terminal.conf` for that item.
+  Measured: with it on the window running the command stays, and a second
+  window of this process has no decoration and no way to close it.
 - Documented on the configuration page that the panel menu now closes a tab
   and renames one, and that closing takes a parameter Ghostty will not
   default for us: registered with a string, it does nothing at all when

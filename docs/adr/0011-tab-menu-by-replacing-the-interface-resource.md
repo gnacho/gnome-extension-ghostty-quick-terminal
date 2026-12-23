@@ -56,12 +56,11 @@ to overlay and the terminal launches exactly as it does today. The same goes
 for a failure to read the binary or to write the file. A menu item is not
 worth a window that fails to build.
 
-Only actions the window really publishes. The splits are `win.split-right`
-and its three companions, which is what Ghostty's own new tab button uses in
-the same file, so they resolve from the tab bar as surely as they do from
-that button. `split-tree.new-split`, which the menu on the body of the
-terminal uses, belongs to a group inserted on the surface and would not
-resolve from the tab bar at all.
+Only actions the window really publishes, and only the few a menu about one
+tab is about: a new tab and the command palette. The splits came out again
+after the first version shipped them, because the button beside the new tab
+one, in this same bar, already opens all four, and the Ghostty configuration
+came out with them: it belongs to Ghostty rather than to one tab.
 
 Closing a tab is left out. Ghostty has a separate action for the clicked tab
 where it needs one, `win.prompt-context-tab-title` beside the ordinary
@@ -69,8 +68,27 @@ where it needs one, `win.prompt-context-tab-title` beside the ordinary
 binary carries `close-tab` and `prompt-context-tab-title` and no
 `close-context-tab`. `win.close-tab` acts on the tab that is selected, which
 in a menu opened from another tab would close the wrong one. Moving a tab is
-left out for the plainer reason that there is no action at all, only the
-`ctrl+shift+page_up` and `page_down` keybinds.
+left out for the plainer reason that there is no action at all: `move_tab` is
+a keybind in Ghostty 1.4.0 and in its main branch, and nothing runs a
+keybind. Dragging a tab along the bar reorders it, and the palette lists Move
+Tab Left and Move Tab Right, so a pointer is not shut out of it.
+
+One item is not a Ghostty action: Preferences. A menu Ghostty draws can
+activate nothing but Ghostty's own actions, and none of them reaches the
+shell, which is why ddterm can put its preferences on a tab menu and this
+cannot: ddterm ships the terminal and the menu points at `app.preferences` in
+its own process. What Ghostty does have is `app.new-window-command`, a window
+running a command, and the command can be `gnome-extensions prefs`. So the
+item opens the dialog by way of a window that flashes and closes, which is
+the price of a menu drawn by somebody else's process.
+
+That window closing is pinned, not hoped for. `wait-after-command` goes off
+in `quick-terminal.conf`, which is loaded last and cannot be undone: with it
+on, measured, the window stays, and by the first lines of that same file a
+second window of this process has no decoration and nothing that closes it,
+which is the state `ctrl+shift+n` is unbound to avoid. The cost is a Ghostty
+setting taken away from the quick terminal, where its effect is to leave a
+dead window where a relaunch is cheap.
 
 Behind a setting, `tab-menu`, on by default, and the preferences say that it
 takes effect the next time the terminal starts: a resource overlay is read
@@ -104,7 +122,12 @@ items appearing, which is the failure this is designed to have.
   tab_context_menu not found`, which it can only have learnt from the
   replacement.
 - The generated file was built by `Gtk.Builder` and the resulting
-  `GMenuModel` walked: `Change Tab Title…` first, then the three sections
-  holding the eight items, targets intact.
+  `GMenuModel` walked: `Change Tab Title…` first, then the three sections,
+  the command on Preferences arriving as the array of strings it was written
+  as rather than as a plain string.
 - Ghostty 1.4.0 launched with the overlay builds its window with no GtkBuilder
   diagnostics at all.
+- Preferences was activated on a Ghostty launched with a config asking for
+  `wait-after-command` and `quick-terminal.conf` behind it: the dialog opened
+  and the window closed itself anyway, which is both halves of that item in
+  one measurement.

@@ -9,40 +9,16 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/lib/panelIcon.js:40
+#: src/lib/panelIcon.js:40 src/lib/tabMenu.js:63
 msgid "Preferences"
 msgstr ""
 
-#: src/lib/tabMenu.js:29 src/lib/windowActions.js:31
+#: src/lib/tabMenu.js:44 src/lib/windowActions.js:31
 msgid "New Tab"
 msgstr ""
 
-#: src/lib/tabMenu.js:32 src/lib/windowActions.js:34
-msgid "Split Right"
-msgstr ""
-
-#: src/lib/tabMenu.js:33 src/lib/windowActions.js:35
-msgid "Split Left"
-msgstr ""
-
-#: src/lib/tabMenu.js:34 src/lib/windowActions.js:36
-msgid "Split Down"
-msgstr ""
-
-#: src/lib/tabMenu.js:35 src/lib/windowActions.js:37
-msgid "Split Up"
-msgstr ""
-
-#: src/lib/tabMenu.js:38 src/lib/windowActions.js:38
+#: src/lib/tabMenu.js:47 src/lib/windowActions.js:38
 msgid "Command Palette"
-msgstr ""
-
-#: src/lib/tabMenu.js:39
-msgid "Open Configuration"
-msgstr ""
-
-#: src/lib/tabMenu.js:40
-msgid "Reload Configuration"
 msgstr ""
 
 #: src/lib/windowActions.js:32
@@ -51,6 +27,22 @@ msgstr ""
 
 #: src/lib/windowActions.js:33
 msgid "Change Tab Title…"
+msgstr ""
+
+#: src/lib/windowActions.js:34
+msgid "Split Right"
+msgstr ""
+
+#: src/lib/windowActions.js:35
+msgid "Split Left"
+msgstr ""
+
+#: src/lib/windowActions.js:36
+msgid "Split Down"
+msgstr ""
+
+#: src/lib/windowActions.js:37
+msgid "Split Up"
 msgstr ""
 
 #: src/prefs.js:35

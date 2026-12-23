@@ -23,23 +23,52 @@ const N_ = text => text;
 // close the wrong one.
 //
 // Moving a tab is left out for the plainer reason that there is no action at
-// all, only the `ctrl+shift+page_up` and `page_down` keybinds.
-export const TAB_MENU_SECTIONS = [
-    [
-        {action: 'win.new-tab', label: N_('New Tab')},
-    ],
-    [
-        {action: 'win.split-right', label: N_('Split Right')},
-        {action: 'win.split-left', label: N_('Split Left')},
-        {action: 'win.split-down', label: N_('Split Down')},
-        {action: 'win.split-up', label: N_('Split Up')},
-    ],
-    [
-        {action: 'win.toggle-command-palette', label: N_('Command Palette')},
-        {action: 'app.open-config', target: 'os-open', label: N_('Open Configuration')},
-        {action: 'app.reload-config', label: N_('Reload Configuration')},
-    ],
-];
+// all: Ghostty 1.4.0 and its main branch both carry `move_tab` as a keybind
+// and nothing else, and no action runs a keybind. Dragging a tab along the
+// bar reorders it, and the palette below lists Move Tab Left and Move Tab
+// Right, so a pointer is not shut out of it.
+//
+// Short on purpose otherwise. The splits are one click away in the dropdown
+// beside the new tab button, which sits in this same bar, and the Ghostty
+// configuration belongs to Ghostty rather than to a menu about one tab.
+//
+// The last item is the odd one: it is not a Ghostty action at all, because
+// there is none that reaches the shell. `app.new-window-command` runs a
+// command, and the command asks the shell to open the extension's
+// preferences, so a window does flash while it runs. The parameter is
+// Ghostty's own CLI, parsed by `Overrides.parse`: everything after `-e` is
+// the command, taken as it is with no shell in between.
+//
+// What keeps that window from outliving the command is `wait-after-command`,
+// pinned off in `quick-terminal.conf`, which says why: with it on, measured,
+// the window stays, and a second window of this process has no decoration
+// and nothing that closes it.
+export function tabMenuSections(uuid) {
+    const sections = [
+        [
+            {action: 'win.new-tab', label: N_('New Tab')},
+        ],
+        [
+            {action: 'win.toggle-command-palette', label: N_('Command Palette')},
+        ],
+    ];
+    // A name the extension system allows, and nothing else, since it is
+    // written into a command line. An extension with a stranger name than
+    // that loses the item rather than taking the rest of the menu down.
+    if (uuid && /^[\w.@-]+$/.test(uuid))
+        sections.push([settingsItem(uuid)]);
+    return sections;
+}
+
+export function settingsItem(uuid) {
+    return {
+        action: 'app.new-window-command',
+        // The same word the panel menu uses, so the two ways to the same
+        // dialog are not two different names for it.
+        label: N_('Preferences'),
+        argv: ['-e', 'gnome-extensions', 'prefs', uuid],
+    };
+}
 
 const ANCHOR = '<menu id="tab_context_menu">';
 
@@ -55,16 +84,29 @@ function escapeXml(text) {
         .replaceAll('"', '&quot;');
 }
 
-function itemXml({action, label, target}, translate) {
+// An array of strings as GVariant text, the form GtkBuilder parses when an
+// attribute says what type it is. Single quotes and backslashes are what the
+// format itself is made of, so they are escaped rather than trusted.
+function variantText(argv) {
+    const quoted = argv
+        .map(word => word.replaceAll('\\', '\\\\').replaceAll("'", "\\'"))
+        .map(word => `'${word}'`);
+    return `[${quoted.join(',')}]`;
+}
+
+// Already translated by the time it is written, so the file says nothing
+// about translation: GTK would look the label up in Ghostty's own catalogue,
+// which does not have the extension's strings.
+//
+// `type` on the parameter is what lets a menu carry more than a plain string,
+// and the one item with a command needs an array of them.
+function itemXml({action, label, argv}, translate) {
     const attributes = [
         `<attribute name="label">${escapeXml(translate(label))}</attribute>`,
         `<attribute name="action">${escapeXml(action)}</attribute>`,
     ];
-    // Already translated by the time it is written, so the file says nothing
-    // about translation: GTK would look the label up in Ghostty's own
-    // catalogue, which does not have the extension's strings.
-    if (target !== undefined)
-        attributes.push(`<attribute name="target">${escapeXml(target)}</attribute>`);
+    if (argv)
+        attributes.push(`<attribute name="target" type="as">${escapeXml(variantText(argv))}</attribute>`);
     return `<item>${attributes.join('')}</item>`;
 }
 
@@ -90,7 +132,7 @@ function menuEnd(uiText, start) {
 // A file without the menu is a Ghostty that has moved on, and guessing where
 // the items go in a file we no longer recognise is how a window ends up
 // failing to build at all.
-export function extendTabMenu(uiText, translate = text => text) {
+export function extendTabMenu(uiText, translate = text => text, uuid = null) {
     if (typeof uiText !== 'string')
         return null;
     const start = uiText.indexOf(ANCHOR);
@@ -101,7 +143,7 @@ export function extendTabMenu(uiText, translate = text => text) {
     const end = menuEnd(uiText, start);
     if (end === -1)
         return null;
-    const sections = TAB_MENU_SECTIONS
+    const sections = tabMenuSections(uuid)
         .map(items => `<section>${items.map(item => itemXml(item, translate)).join('')}</section>`)
         .join('');
     // At the end of the menu rather than the start, so Ghostty's own Change

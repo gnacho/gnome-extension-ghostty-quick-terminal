@@ -16,7 +16,7 @@ import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} 
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
 import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
 import {WINDOW_ACTIONS, actionParameters, actionTarget} from '../src/lib/windowActions.js';
-import {TAB_MENU_SECTIONS, extendTabMenu, resourceOverlay} from '../src/lib/tabMenu.js';
+import {extendTabMenu, resourceOverlay, settingsItem, tabMenuSections} from '../src/lib/tabMenu.js';
 import {
     conflictMessage,
     findConflict,
@@ -411,17 +411,36 @@ const UI = '<interface><template class="GhosttyWindow"/>' +
     '<menu id="tab_context_menu"><item><attribute name="label" translatable="yes">' +
     'Change Tab Title\u2026</attribute><attribute name="action">' +
     'win.prompt-context-tab-title</attribute></item></menu></interface>';
-const extended = extendTabMenu(UI);
+const UUID = 'ghostty-quick-terminal@abn.is';
+const extended = extendTabMenu(UI, text => text, UUID);
 eq(extended.includes('win.prompt-context-tab-title'), true,
     'the item Ghostty ships is still there');
 eq(extended.indexOf('Change Tab Title') < extended.indexOf('New Tab'), true,
     'what Ghostty ships stays at the top, where its users look for it');
-eq(TAB_MENU_SECTIONS.flat().every(({action}) => extended.includes(`>${action}<`)), true,
+eq(tabMenuSections(UUID).flat().every(({action}) => extended.includes(`>${action}<`)), true,
     'every action is written');
-eq(extended.includes('<attribute name="target">os-open</attribute>'), true,
-    'an action that takes a target gets one');
 eq(extended.includes('win.close-tab') || extended.includes('move-tab'), false,
     'nothing points at an action the window does not publish for a clicked tab');
+eq(extended.includes('win.split-right'), false,
+    'no splits: the button beside the new tab one already opens all four');
+eq(extended.includes('app.open-config') || extended.includes('app.reload-config'), false,
+    'and no Ghostty configuration, which is not what one tab is about');
+// The one item carrying a parameter, and the only way out of Ghostty's own
+// actions into the shell.
+eq(extended.includes('<attribute name="target" type="as">'), true,
+    'the command is typed, since a menu carries a plain string unless told otherwise');
+eq(extended.includes(`'-e','gnome-extensions','prefs','${UUID}'`), true,
+    'and it is Ghostty\u2019s own command line, the command taken as it is after -e');
+eq(tabMenuSections(UUID).flat().filter(item => item.argv !== undefined).length, 1,
+    'one item runs a command and the rest are actions Ghostty already has');
+eq(tabMenuSections(null).flat().some(item => item.argv !== undefined), false,
+    'with no extension to open, the item that opens it is not written');
+eq(tabMenuSections('a b; rm -rf /').flat().some(item => item.argv !== undefined), false,
+    'a name that is not one the extension system allows loses the item, not the menu');
+eq(extendTabMenu(UI, text => text, "o'brien").includes('new-window-command'), false,
+    'a quote in a name never reaches the command line, the name is refused first');
+eq(settingsItem(UUID).argv[0], '-e',
+    'the command comes after -e, where Ghostty stops reading its own options');
 eq(extendTabMenu(extended), extended,
     'a file that already carries the items is left alone');
 eq(extendTabMenu('<interface><template class="GhosttyWindow"/></interface>'), null,

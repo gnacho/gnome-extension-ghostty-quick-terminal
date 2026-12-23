@@ -191,7 +191,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
             }
             if (!this._windowUi)
                 return {};
-            const text = extendTabMenu(this._windowUi.text, _);
+            // The uuid goes in because one item is a command that opens these
+            // very preferences, which is the only way a menu Ghostty draws
+            // can reach the shell at all.
+            const text = extendTabMenu(this._windowUi.text, _, this.uuid);
             if (text === null)
                 return {};
             const path = this._tabMenuPath();
