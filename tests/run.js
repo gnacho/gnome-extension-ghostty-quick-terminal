@@ -15,7 +15,7 @@ import {appearanceConfig, chromeCss} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
 import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
-import {WINDOW_ACTIONS, actionParameters, actionTarget} from '../src/lib/windowActions.js';
+import {actionTarget} from '../src/lib/windowActions.js';
 import {extendTabMenu, resourceOverlay, settingsItem, tabMenuSections} from '../src/lib/tabMenu.js';
 import {
     conflictMessage,
@@ -149,21 +149,6 @@ eq(actionTarget(null), null, 'no window, no actions');
 eq(actionTarget({}), null, 'a window that is not a GTK application has none');
 eq(actionTarget({get_gtk_unique_bus_name: () => ':1.42', get_gtk_window_object_path: () => null}),
     null, 'half an address is no address');
-eq(WINDOW_ACTIONS.every(a => /^[a-z-]+$/.test(a.action) && a.label.length > 0), true,
-    'every menu entry names an action and itself');
-// Closing a tab is the one entry taking a parameter, and Ghostty does
-// nothing at all when it arrives without one.
-eq(WINDOW_ACTIONS.find(a => a.action === 'close-tab').target, 'this',
-    'closing a tab says which tabs, since Ghostty takes no default from us');
-const closeModes = WINDOW_ACTIONS.filter(a => a.target !== undefined);
-eq(closeModes.every(a => ['this', 'other', 'right'].includes(a.target)), true,
-    'a close mode is one Ghostty knows, the three of CloseTabMode');
-eq(actionParameters(undefined).length, 0,
-    'an action that takes nothing is activated with nothing');
-eq(actionParameters('this').length, 1, 'one that takes a string gets one parameter');
-eq(actionParameters('this')[0].get_type_string(), 's',
-    'and it goes as a string, which is the type the action was registered with');
-eq(actionParameters('this')[0].get_string()[0], 'this', 'carrying the mode asked for');
 eq(resolveMonitor('focused', {...screens, focused: -1}), 0, 'no focused window falls back to the config');
 eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index falls back to the config');
 eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');
@@ -441,7 +426,8 @@ eq(POPULAR.length > 0 && POPULAR.every(name => name.trim() === name), true,
 // The tab menu, which is Ghostty's own interface file with items added. The
 // real file is read out of the installed binary, so the tests work on the
 // shape that matters rather than on a copy of it.
-const UI = '<interface><template class="GhosttyWindow"/>' +
+const SETUP = '<signal name="setup-menu" handler="setup_tab_menu"/>';
+const UI = `<interface><template class="GhosttyWindow">${SETUP}</template>` +
     '<menu id="tab_context_menu"><item><attribute name="label" translatable="yes">' +
     'Change Tab Title\u2026</attribute><attribute name="action">' +
     'win.prompt-context-tab-title</attribute></item></menu></interface>';
@@ -453,8 +439,15 @@ eq(extended.indexOf('Change Tab Title') < extended.indexOf('New Tab'), true,
     'what Ghostty ships stays at the top, where its users look for it');
 eq(tabMenuSections(UUID).flat().every(({action}) => extended.includes(`>${action}<`)), true,
     'every action is written');
-eq(extended.includes('win.close-tab') || extended.includes('move-tab'), false,
-    'nothing points at an action the window does not publish for a clicked tab');
+eq(extended.includes('<attribute name="action">win.close-tab</attribute><attribute name="target">this</attribute>'), true,
+    'closing a tab says which tabs, since Ghostty takes no default from us');
+eq(extended.includes(`${SETUP}<signal name="setup-menu" handler="adw_tab_view_set_selected_page"/>`), true,
+    'the clicked tab is selected first, which is the one those items act on');
+const unselecting = extendTabMenu(UI.replace(SETUP, ''), text => text, UUID);
+eq(['win.close-tab', 'win.copy', 'win.paste', 'adw_tab_view'].some(a => unselecting.includes(a)), false,
+    'with no way to select the clicked tab, nothing that would act on another one');
+eq(unselecting.includes('win.new-tab'), true, 'and the rest of the menu stays');
+eq(extended.includes('move-tab'), false, 'nothing points at an action Ghostty does not have');
 eq(extended.includes('win.split-right'), false,
     'no splits: the button beside the new tab one already opens all four');
 eq(extended.includes('app.open-config') || extended.includes('app.reload-config'), false,

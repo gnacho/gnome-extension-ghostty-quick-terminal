@@ -57,8 +57,10 @@ behind the extension's back and checks it is taken back, drives the maximize
 shortcut, presses the default toggle shortcut to see the terminal come and
 go, clicks the panel icon with both buttons to see the primary one
 toggles the terminal and the secondary opens the menu with its items,
+flips the switch in it,
 asks the window where its actions are and calls `org.gtk.Actions`
-there to see the six the panel menu offers are published, presses the
+there to see the ones the menus offer are published, closes a tab from its
+own menu with another one selected to see the clicked one go, presses the
 resize shortcuts bound by default with the terminal hidden, shown and
 hidden again to see they are only registered while it is on screen,
 overrides the position and checks it beats the Ghostty config and gives it

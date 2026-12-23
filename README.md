@@ -34,9 +34,9 @@ Press it again to put it away. `Ctrl+Down` and `Ctrl+Up` resize it while it
 is on screen. The first one can be changed in the preferences.
 
 The icon in the top bar does the same with the pointer: a primary click
-toggles the terminal, and a secondary click opens Ghostty's own menu, which
-a window without a title bar has nowhere else to put. A right click inside
-the terminal opens that same menu, since Ghostty puts it there itself.
+toggles the terminal, and a secondary click offers a Show switch, the
+preferences and About Ghostty. A right click on a tab has the tab actions,
+copy and paste, and one inside the terminal opens Ghostty's own menu.
 
 The tab bar sits at the bottom and carries a new tab button, a View Open Tabs button and a menu
 with the four splits. GTK keeps those in the title bar, which a drop-down

@@ -57,18 +57,25 @@ for a failure to read the binary or to write the file. A menu item is not
 worth a window that fails to build.
 
 Only actions the window really publishes, and only the few a menu about one
-tab is about: a new tab and the command palette. The splits came out again
+tab is about: a new tab, closing it, copy, paste and the command palette. The splits came out again
 after the first version shipped them, because the button beside the new tab
 one, in this same bar, already opens all four, and the Ghostty configuration
 came out with them: it belongs to Ghostty rather than to one tab.
 
-Closing a tab is left out. Ghostty has a separate action for the clicked tab
-where it needs one, `win.prompt-context-tab-title` beside the ordinary
-`win.prompt-tab-title`, and it has no such counterpart for closing: the
-binary carries `close-tab` and `prompt-context-tab-title` and no
-`close-context-tab`. `win.close-tab` acts on the tab that is selected, which
-in a menu opened from another tab would close the wrong one. Moving a tab is
-left out for the plainer reason that there is no action at all: `move_tab` is
+Closing a tab, copying and pasting act on the tab that is selected, and
+Ghostty publishes no counterpart for the clicked one, so on their own they
+would act on the wrong tab. The interface file settles that too. The tab view
+emits `setup-menu` with the clicked page before the menu opens, and
+GtkBuilder looks up a signal handler it was not given among the loaded
+libraries, so a second handler on that signal names libadwaita's
+`adw_tab_view_set_selected_page`, whose arguments are the ones the signal
+hands over. The clicked tab becomes the selected one, and every item acts on
+it. The signal comes again without a page when the menu closes, and libadwaita
+logs a failed assertion and does nothing. In a file without that signal the
+three items are left out.
+
+Moving a tab is
+left out because there is no action at all: `move_tab` is
 a keybind in Ghostty 1.4.0 and in its main branch, and nothing runs a
 keybind. Dragging a tab along the bar reorders it, and the palette lists Move
 Tab Left and Move Tab Right, so a pointer is not shut out of it.

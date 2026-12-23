@@ -1,6 +1,6 @@
 // Top bar button that toggles the terminal with the pointer, for people who
-// do not want to reach for the keyboard. Secondary click opens Ghostty's own
-// menu instead, which the drop-down has no title bar to carry.
+// do not want to reach for the keyboard. Secondary click opens a short menu
+// instead: the terminal, the preferences and Ghostty's About dialog.
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
@@ -10,11 +10,9 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {WINDOW_ACTIONS} from './windowActions.js';
-
 export const PanelIcon = GObject.registerClass(
 class PanelIconButton extends PanelMenu.Button {
-    constructor({onToggle, onAction, onPreferences, hasWindow}) {
+    constructor({onToggle, onShow, onPreferences, onAbout, isVisible, hasWindow}) {
         super(0.5, 'Ghostty Quick Terminal');
         // GNOME 51 opens a panel menu from a click gesture, and a gesture
         // claims the press before the actor is told about it, which left the
@@ -23,32 +21,30 @@ class PanelIconButton extends PanelMenu.Button {
         // shells have no such gesture, hence the guard.
         this._clickGesture?.set_enabled(false);
         this._onToggle = onToggle;
-        this._hasWindow = hasWindow;
         this.add_child(new St.Icon({
             icon_name: 'utilities-terminal-symbolic',
             style_class: 'system-status-icon',
         }));
 
-        this._actionItems = WINDOW_ACTIONS.map(({action, label, target}) => {
-            const item = new PopupMenu.PopupMenuItem(_(label));
-            item.connect('activate', () => onAction(action, target));
-            this.menu.addMenuItem(item);
-            return item;
-        });
+        const show = new PopupMenu.PopupSwitchMenuItem(_('Show'), false);
+        show.connect('toggled', (_item, state) => onShow(state));
+        this.menu.addMenuItem(show);
 
-        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const prefs = new PopupMenu.PopupMenuItem(_('Preferences'));
         prefs.connect('activate', () => onPreferences());
         this.menu.addMenuItem(prefs);
 
-        // Without a terminal there is nothing to open a tab in, and an item
-        // that does nothing is worse than one that says so.
+        const about = new PopupMenu.PopupMenuItem(_('About Ghostty'));
+        about.connect('activate', () => onAbout());
+        this.menu.addMenuItem(about);
+
+        // Ghostty draws its About dialog inside its own window, so without
+        // one the item says so instead of doing nothing.
         this.menu.connect('open-state-changed', (_menu, open) => {
             if (!open)
                 return;
-            const live = this._hasWindow();
-            for (const item of this._actionItems)
-                item.setSensitive(live);
+            show.setToggleState(isVisible());
+            about.setSensitive(hasWindow());
         });
     }
 

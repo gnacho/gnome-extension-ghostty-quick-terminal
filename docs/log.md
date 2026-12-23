@@ -447,3 +447,6 @@ elsewhere.
 - Changed three defaults: the terminal opens at 80 percent, the tab bar sits
   at the bottom instead of following the Ghostty config, and the panel icon
   is on. The readme also still named the old tab overview shortcut.
+- Cut the panel menu down to a Show switch, Preferences and About Ghostty,
+  and added closing the tab, copy and paste to the tab menu. Updated decision
+  record 0012 with how a click selects the tab it lands on.

@@ -9,40 +9,36 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/lib/panelIcon.js:40 src/lib/tabMenu.js:68
+#: src/lib/panelIcon.js:29
+msgid "Show"
+msgstr ""
+
+#: src/lib/panelIcon.js:33 src/lib/tabMenu.js:73
 msgid "Preferences"
 msgstr ""
 
-#: src/lib/tabMenu.js:49 src/lib/windowActions.js:31
+#: src/lib/panelIcon.js:37
+msgid "About Ghostty"
+msgstr ""
+
+#: src/lib/tabMenu.js:47
 msgid "New Tab"
 msgstr ""
 
-#: src/lib/tabMenu.js:52 src/lib/windowActions.js:38
-msgid "Command Palette"
-msgstr ""
-
-#: src/lib/windowActions.js:32
+#: src/lib/tabMenu.js:50
 msgid "Close Tab"
 msgstr ""
 
-#: src/lib/windowActions.js:33
-msgid "Change Tab Title…"
+#: src/lib/tabMenu.js:53
+msgid "Copy"
 msgstr ""
 
-#: src/lib/windowActions.js:34
-msgid "Split Right"
+#: src/lib/tabMenu.js:54
+msgid "Paste"
 msgstr ""
 
-#: src/lib/windowActions.js:35
-msgid "Split Left"
-msgstr ""
-
-#: src/lib/windowActions.js:36
-msgid "Split Down"
-msgstr ""
-
-#: src/lib/windowActions.js:37
-msgid "Split Up"
+#: src/lib/tabMenu.js:57
+msgid "Command Palette"
 msgstr ""
 
 #: src/prefs.js:24
@@ -306,10 +302,10 @@ msgstr ""
 #: src/prefs.js:282
 msgid ""
 "A secondary click on a tab offers one item, Change Tab Title. This adds a "
-"new tab, the command palette and these preferences to it. Ghostty draws that "
-"menu itself, so the extension replaces the interface file the window is "
-"built from, which needs GLib’s gresource tool: without it the menu stays as "
-"Ghostty ships it."
+"new tab, closing the tab, copy, paste, the command palette and these "
+"preferences to it. Ghostty draws that menu itself, so the extension replaces "
+"the interface file the window is built from, which needs GLib’s gresource "
+"tool: without it the menu stays as Ghostty ships it."
 msgstr ""
 
 #: src/prefs.js:291

@@ -12,41 +12,37 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/lib/panelIcon.js:40 src/lib/tabMenu.js:68
+#: src/lib/panelIcon.js:29
+msgid "Show"
+msgstr "Mostrar"
+
+#: src/lib/panelIcon.js:33 src/lib/tabMenu.js:73
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: src/lib/tabMenu.js:49 src/lib/windowActions.js:31
+#: src/lib/panelIcon.js:37
+msgid "About Ghostty"
+msgstr "Acerca de Ghostty"
+
+#: src/lib/tabMenu.js:47
 msgid "New Tab"
 msgstr "Pestaña nueva"
 
-#: src/lib/tabMenu.js:52 src/lib/windowActions.js:38
-msgid "Command Palette"
-msgstr "Paleta de comandos"
-
-#: src/lib/windowActions.js:32
+#: src/lib/tabMenu.js:50
 msgid "Close Tab"
 msgstr "Cerrar pestaña"
 
-#: src/lib/windowActions.js:33
-msgid "Change Tab Title…"
-msgstr "Cambiar el título de la pestaña…"
+#: src/lib/tabMenu.js:53
+msgid "Copy"
+msgstr "Copiar"
 
-#: src/lib/windowActions.js:34
-msgid "Split Right"
-msgstr "Dividir a la derecha"
+#: src/lib/tabMenu.js:54
+msgid "Paste"
+msgstr "Pegar"
 
-#: src/lib/windowActions.js:35
-msgid "Split Left"
-msgstr "Dividir a la izquierda"
-
-#: src/lib/windowActions.js:36
-msgid "Split Down"
-msgstr "Dividir abajo"
-
-#: src/lib/windowActions.js:37
-msgid "Split Up"
-msgstr "Dividir arriba"
+#: src/lib/tabMenu.js:57
+msgid "Command Palette"
+msgstr "Paleta de comandos"
 
 #: src/prefs.js:24
 msgid "Toggle the terminal"
@@ -333,17 +329,17 @@ msgstr "Surte efecto la próxima vez que arranque el terminal"
 #: src/prefs.js:282
 msgid ""
 "A secondary click on a tab offers one item, Change Tab Title. This adds a "
-"new tab, the command palette and these preferences to it. Ghostty draws that "
-"menu itself, so the extension replaces the interface file the window is "
-"built from, which needs GLib’s gresource tool: without it the menu stays as "
-"Ghostty ships it."
+"new tab, closing the tab, copy, paste, the command palette and these "
+"preferences to it. Ghostty draws that menu itself, so the extension replaces "
+"the interface file the window is built from, which needs GLib’s gresource "
+"tool: without it the menu stays as Ghostty ships it."
 msgstr ""
 "Pulsar con el botón derecho sobre una pestaña ofrece un solo elemento, "
-"cambiar el título. Esto le añade una pestaña nueva, la paleta de comandos y "
-"estas preferencias. Ese menú lo dibuja Ghostty, así que la extensión "
-"sustituye el fichero de interfaz con el que se construye la ventana, y para "
-"eso hace falta la herramienta gresource de GLib: sin ella el menú se queda "
-"como viene de fábrica."
+"cambiar el título. Esto le añade pestaña nueva, cerrar pestaña, copiar, "
+"pegar, la paleta de comandos y estas preferencias. Ese menú lo dibuja "
+"Ghostty, así que la extensión sustituye el fichero de interfaz con el que se "
+"construye la ventana, y para eso hace falta la herramienta gresource de "
+"GLib: sin ella el menú se queda como viene de fábrica."
 
 #: src/prefs.js:291
 msgid "Colours"
