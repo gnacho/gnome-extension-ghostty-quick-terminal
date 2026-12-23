@@ -24,6 +24,7 @@ import {
     isScannableKey,
     KEYBINDING_SCHEMAS,
 } from '../src/lib/shortcutConflicts.js';
+import {inhibitSystemShortcuts} from '../src/lib/systemShortcuts.js';
 
 let failures = 0;
 function eq(actual, expected, name) {
@@ -314,6 +315,23 @@ eq(KEYBINDING_SCHEMAS.includes('org.gnome.shell.keybindings'), true, 'the shell 
 eq(conflictMessage(null), '', 'no conflict says nothing');
 eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
     true, 'the message names the owner');
+
+// Capturing a combination the desktop already answers to only works while
+// the compositor hands its own keys over, so the dialog asks for them and
+// gives them back.
+const inhibitCalls = [];
+const fakeSurface = {
+    inhibit_system_shortcuts: () => inhibitCalls.push('inhibit'),
+    restore_system_shortcuts: () => inhibitCalls.push('restore'),
+};
+const fakeWidget = surface => ({get_root: () => ({get_surface: () => surface})});
+const restore = inhibitSystemShortcuts(fakeWidget(fakeSurface));
+eq(inhibitCalls, ['inhibit'], 'the dialog asks the compositor for the desktop keys');
+restore();
+eq(inhibitCalls, ['inhibit', 'restore'], 'and hands them back when it closes');
+eq(inhibitSystemShortcuts(fakeWidget(null)), null, 'a window with no surface yet is left alone');
+eq(inhibitSystemShortcuts(fakeWidget({})), null, 'a backend without the protocol is left alone');
+eq(inhibitSystemShortcuts(null), null, 'no widget, nothing to ask for');
 
 // The buttons in the tab bar, which are the only pointer route to a new tab
 // and to the overview: GTK keeps them in a title bar this window has not.
