@@ -12,15 +12,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/lib/panelIcon.js:40 src/lib/tabMenu.js:63
+#: src/lib/panelIcon.js:40 src/lib/tabMenu.js:68
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: src/lib/tabMenu.js:44 src/lib/windowActions.js:31
+#: src/lib/tabMenu.js:49 src/lib/windowActions.js:31
 msgid "New Tab"
 msgstr "Pestaña nueva"
 
-#: src/lib/tabMenu.js:47 src/lib/windowActions.js:38
+#: src/lib/tabMenu.js:52 src/lib/windowActions.js:38
 msgid "Command Palette"
 msgstr "Paleta de comandos"
 
@@ -169,8 +169,8 @@ msgstr "Duración de la animación"
 #: src/prefs.js:119
 msgid "Milliseconds to slide in and out; 0 is instant, -1 the Ghostty config"
 msgstr ""
-"Milisegundos que tarda en entrar y salir; 0 es instantáneo y -1 lo deja a la "
-"configuración de Ghostty"
+"Milisegundos que tarda en entrar y salir; 0 es instantáneo y -1 lo deja a "
+"la configuración de Ghostty"
 
 #: src/prefs.js:126
 msgid "Size"
@@ -281,13 +281,14 @@ msgstr ""
 #: src/prefs.js:218
 msgid ""
 "GTK keeps those buttons in the title bar, and a drop-down has none, so the "
-"tab bar is drawn as the title bar to hold them. Off leaves no button for any "
-"of them anywhere. The window controls come along, since they share that box."
+"tab bar is drawn as the title bar to hold them. Off leaves no button for "
+"any of them anywhere. The window controls come along, since they share that "
+"box."
 msgstr ""
 "GTK guarda esos botones en la barra de título, y un desplegable no tiene "
 "ninguna, así que la barra de pestañas se dibuja como barra de título para "
-"alojarlos. Desactivado no deja ningún botón para ellos en ninguna parte. Los "
-"controles de la ventana vienen con ellos, porque comparten esa caja."
+"alojarlos. Desactivado no deja ningún botón para ellos en ninguna parte. "
+"Los controles de la ventana vienen con ellos, porque comparten esa caja."
 
 #: src/prefs.js:224
 msgid "Window controls in the tab bar"
@@ -321,13 +322,13 @@ msgstr ""
 #: src/prefs.js:233
 msgid ""
 "Everything in that menu is also in the one a right click on the terminal "
-"itself opens, splits and the Ghostty config included, and the new tab button "
-"keeps its own dropdown for the splits either way."
+"itself opens, splits and the Ghostty config included, and the new tab "
+"button keeps its own dropdown for the splits either way."
 msgstr ""
 "Todo lo de ese menú está también en el que abre el clic derecho sobre el "
-"propio terminal, divisiones y configuración de Ghostty incluidas, y el botón "
-"de nueva pestaña conserva su propio desplegable de divisiones en cualquier "
-"caso."
+"propio terminal, divisiones y configuración de Ghostty incluidas, y el "
+"botón de nueva pestaña conserva su propio desplegable de divisiones en "
+"cualquier caso."
 
 #: src/prefs.js:253
 msgid "Window actions on the tab menu"
@@ -340,17 +341,17 @@ msgstr "Surte efecto la próxima vez que arranque el terminal"
 #: src/prefs.js:255
 msgid ""
 "A secondary click on a tab offers one item, Change Tab Title. This adds a "
-"new tab, the four splits, the command palette and the Ghostty config to it. "
-"Ghostty draws that menu itself, so the extension replaces the interface file "
-"the window is built from, which needs GLib’s gresource tool: without it the "
-"menu stays as Ghostty ships it."
+"new tab, the command palette and these preferences to it. Ghostty draws "
+"that menu itself, so the extension replaces the interface file the window "
+"is built from, which needs GLib’s gresource tool: without it the menu stays "
+"as Ghostty ships it."
 msgstr ""
 "Pulsar con el botón derecho sobre una pestaña ofrece un solo elemento, "
-"cambiar el título. Esto le añade una pestaña nueva, las cuatro divisiones, "
-"la paleta de comandos y la configuración de Ghostty. Ese menú lo dibuja "
-"Ghostty, así que la extensión sustituye el fichero de interfaz con el que se "
-"construye la ventana, y para eso hace falta la herramienta gresource de "
-"GLib: sin ella el menú se queda como viene de fábrica."
+"cambiar el título. Esto le añade una pestaña nueva, la paleta de comandos y "
+"estas preferencias. Ese menú lo dibuja Ghostty, así que la extensión "
+"sustituye el fichero de interfaz con el que se construye la ventana, y para "
+"eso hace falta la herramienta gresource de GLib: sin ella el menú se queda "
+"como viene de fábrica."
 
 #: src/prefs.js:265
 msgid "Override the background opacity"
@@ -358,7 +359,8 @@ msgstr "Sustituir la opacidad del fondo"
 
 #: src/prefs.js:266
 msgid "Off keeps background-opacity from the Ghostty config"
-msgstr "Desactivado conserva background-opacity de la configuración de Ghostty"
+msgstr ""
+"Desactivado conserva background-opacity de la configuración de Ghostty"
 
 #: src/prefs.js:279
 msgid "Background opacity"
@@ -466,8 +468,8 @@ msgid ""
 "adds nothing."
 msgstr ""
 "Ghostty no asigna ninguna tecla a su vista de pestañas, y un desplegable no "
-"tiene barra de título que pulsar, así que la extensión añade este atajo a la "
-"configuración que solo lee el terminal rápido. Sintaxis de Ghostty, en "
+"tiene barra de título que pulsar, así que la extensión añade este atajo a "
+"la configuración que solo lee el terminal rápido. Sintaxis de Ghostty, en "
 "minúsculas y unida con signos de más. Vacío no añade nada."
 
 #: src/prefs.js:319
@@ -491,8 +493,8 @@ msgid ""
 "Filled in alongside the theme above, the terminal follows the system light "
 "and dark preference. Left empty, the theme above is used for both."
 msgstr ""
-"Relleno junto al tema de arriba, el terminal sigue la preferencia de claro y "
-"oscuro del sistema. Vacío, se usa el de arriba para ambos."
+"Relleno junto al tema de arriba, el terminal sigue la preferencia de claro "
+"y oscuro del sistema. Vacío, se usa el de arriba para ambos."
 
 #: src/prefs.js:357
 msgid "From Ghostty"
@@ -535,8 +537,8 @@ msgid ""
 "The first rows mirror the quick-terminal keys in your Ghostty config, which "
 "is where their default comes from. Anything set here wins over the file."
 msgstr ""
-"Las primeras filas reflejan las claves quick-terminal de tu configuración de "
-"Ghostty, de donde sale su valor por omisión. Lo que pongas aquí gana al "
+"Las primeras filas reflejan las claves quick-terminal de tu configuración "
+"de Ghostty, de donde sale su valor por omisión. Lo que pongas aquí gana al "
 "fichero."
 
 #: src/prefs.js:483

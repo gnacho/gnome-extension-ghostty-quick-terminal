@@ -180,7 +180,7 @@
     <key name="tab-menu" type="b">
       <default>true</default>
       <summary>Window actions on the tab's context menu</summary>
-      <description>Adds a new tab, the four splits, the command palette and the Ghostty config to the menu a secondary click on a tab opens, which Ghostty ships with one item in it. Takes effect the next time the terminal starts, and needs GLib's gresource tool to read the interface file out of the installed Ghostty: without it the menu stays as Ghostty ships it.</description>
+      <description>Adds a new tab, the command palette and the extension's own preferences to the menu a secondary click on a tab opens, which Ghostty ships with one item in it. Takes effect the next time the terminal starts, and needs GLib's gresource tool to read the interface file out of the installed Ghostty: without it the menu stays as Ghostty ships it.</description>
     </key>
     <key name="tab-overview-shortcut" type="s">
       <default>'ctrl+shift+d'</default>
