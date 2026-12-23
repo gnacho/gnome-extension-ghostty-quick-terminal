@@ -370,6 +370,22 @@ elsewhere.
   for the clicked tab where it needs one and has none for closing, so the
   menu would close the selected tab instead; and moving a tab, because there
   is no action at all, only the keybinds.
+- Moved the tab overview off `ctrl+shift+d`, which GTK claims: pressing it
+  again to put the overview away brings up `Do you want to use GTK
+  Inspector?` instead, since Ghostty answers its keybinds on a terminal
+  surface and the open overview is not one. Seen in a screenshot, not
+  guessed. `ctrl+shift+g` is free in Ghostty's 74 defaults and GTK has no
+  claim on it, so a second press now does nothing at all, and Escape is what
+  closes the overview. Said so in the preferences and the docs, which had
+  never mentioned how to get out of it.
+- Taught the harness to press keys at Ghostty rather than only at the shell,
+  which took finding out why none ever arrived: a headless shell keeps
+  Clutter's key focus on its own overview chrome, and that takes every key
+  before a Wayland client is offered one. Compositor keybindings fire
+  regardless, which is why this had gone unnoticed. With
+  `global.stage.set_key_focus(null)` the overview shortcut can be pressed
+  for real and the screen measured, which is the only witness there is: the
+  overview is drawn inside Ghostty and the shell is told nothing about it.
 - Gave up on `<Control>grave` as the default shortcut, which cannot be typed
   on a Spanish keyboard at all: the key next to the 1 is masculine there and
   grave exists only as a dead key. `<Control>Escape` instead, on every layout

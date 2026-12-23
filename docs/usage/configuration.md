@@ -58,7 +58,7 @@ or from the Extensions app.
 | Window controls in the tab bar | Off | Minimise and close, which GTK brings along once the bar stands in for the title bar. A drop-down cannot be minimised in any useful way and the key that opened it closes it again, so they are hidden by default. Greyed out while the bar carries no buttons |
 | Main menu button in the tab bar | Off | Ghostty's main menu button. Everything in that menu is also in the one a right click on the terminal itself opens, the four splits and the Ghostty config included, so it is hidden by default. The new tab button keeps its own dropdown for the splits either way. Greyed out while the bar carries no buttons |
 | Window actions on the tab menu | On | A secondary click on a tab offers one item, `Change Tab Title`. This adds a new tab, the command palette and these preferences to it, which on a drop-down puts them where the pointer already is. Ghostty draws that menu in its own process, so the extension reads the interface file the window is built from out of the installed Ghostty, inserts the items and launches it with the result: that needs GLib's `gresource`, and without it the menu stays as Ghostty ships it. Takes effect the next time the terminal starts, since a replaced resource is read once, when the process starts. The splits are left out because the button beside the new tab one already opens all four, and closing a tab because Ghostty publishes no action that would act on the tab that was clicked rather than the one that is selected |
-| Tab overview shortcut | `ctrl+shift+d` | Opens Ghostty's own tab overview, the grid of open tabs. Ghostty leaves the overview unbound and draws its button in a title bar this window has not, so there is otherwise no way to it at all. The keybind is written to the config file only the quick terminal reads, never to a Ghostty window that has a title bar. Ghostty syntax, lower case, joined with plus signs; empty adds nothing, and anything that is not a plain combination is dropped rather than written |
+| Tab overview shortcut | `ctrl+shift+g` | Opens Ghostty's own tab overview, the grid of open tabs. Escape closes it again: Ghostty answers its keybinds on a terminal surface, and the overview is not one, so pressing this a second time does nothing. Ghostty leaves the overview unbound and draws its button in a title bar this window has not, so there is otherwise no way to it at all. The keybind is written to the config file only the quick terminal reads, never to a Ghostty window that has a title bar. Ghostty syntax, lower case, joined with plus signs; empty adds nothing, and anything that is not a plain combination is dropped rather than written |
 | Window theme | From the Ghostty config | Which theme the window itself follows: the background colour, the system, or one of the two outright |
 | Font size | From the Ghostty config | Points. Zero leaves `font-size` alone |
 | Window padding | From the Ghostty config | Pixels between the text and the window edge, on both axes. Minus one leaves `window-padding-x` and `window-padding-y` alone |
@@ -132,7 +132,7 @@ was no way to it at all, which is why the extension writes one into the
 config file only the quick terminal reads:
 
 ```ini
-keybind = ctrl+shift+d=toggle_tab_overview
+keybind = ctrl+shift+g=toggle_tab_overview
 ```
 
 That file is read after your own config, so this keybind wins over one of

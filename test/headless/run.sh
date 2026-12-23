@@ -579,7 +579,7 @@ appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/a
 default_lines=$(grep -vE '^(#|$)' "$appearance_conf" | sort || true)
 wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' \
   "gtk-custom-css = ?${appearance_conf%.conf}.css" \
-  'keybind = ctrl+shift+d=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
+  'keybind = ctrl+shift+g=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
 [[ "$default_lines" == "$wanted" ]] \
   || fail "the default appearance file says something else: $default_lines"
 
@@ -615,7 +615,7 @@ ext_settings set cursor-blink off
 ext_settings set confirm-close off
 ext_settings set window-theme dark
 ext_settings set theme-dark 'Builtin Dark'
-ext_settings set tab-overview-shortcut 'ctrl+shift+d'
+ext_settings set tab-overview-shortcut 'ctrl+shift+g'
 ext_settings set tab-bar-buttons true
 sleep 2
 python3 - "$(cat "$appearance_conf")" <<'PY_FILE' || fail "appearance file is wrong: $(cat "$appearance_conf")"
@@ -626,7 +626,7 @@ for key in ('gtk-tabs-location = bottom', 'window-show-tab-bar = always',
             'window-theme = dark', 'font-size = 13', 'window-padding-x = 8',
             'window-padding-y = 8', 'cursor-style = bar',
             'cursor-style-blink = false', 'confirm-close-surface = false',
-            'keybind = ctrl+shift+d=toggle_tab_overview',
+            'keybind = ctrl+shift+g=toggle_tab_overview',
             'gtk-titlebar-style = tabs'):
     assert key in lines, (key, lines)
 print('headless: every appearance setting is in the file')
@@ -680,15 +680,119 @@ step 'the window controls and the main menu are hidden by a CSS file'
 
 # A value that is not a plain combination writes no keybind at all: Ghostty
 # would take the bad line as a warning in a log nobody reads.
-ext_settings set tab-overview-shortcut 'ctrl+shift+d=quit'
+ext_settings set tab-overview-shortcut 'ctrl+shift+g=quit'
 sleep 2
 ! grep -q '^keybind' "$appearance_conf" \
   || fail "a bad combination reached the file: $(grep '^keybind' "$appearance_conf")"
-ext_settings set tab-overview-shortcut 'ctrl+shift+d'
+ext_settings set tab-overview-shortcut 'ctrl+shift+g'
 sleep 2
-grep -q '^keybind = ctrl+shift+d=toggle_tab_overview' "$appearance_conf" \
+grep -q '^keybind = ctrl+shift+g=toggle_tab_overview' "$appearance_conf" \
   || fail "the overview keybind did not come back: $(cat "$appearance_conf")"
 step 'a bad overview combination is kept out of the config'
+
+# Up to here the overview shortcut was only ever read back out of the config
+# file, which proves a line was written, not that a key opens a grid of tabs.
+# Ghostty draws that overview inside its own window and tells the shell
+# nothing about it, so pixels are the only witness.
+#
+# Keys had to reach the client for this, and they did not: a headless shell
+# keeps Clutter's key focus on its own overview chrome, which takes every key
+# before a Wayland client is offered one. Compositor keybindings still fire,
+# which is why nothing here had noticed. Clearing it hands the keyboard to
+# the focused window the way a real session does.
+ext_call Show >/dev/null
+sleep 3
+ev 'global.stage.set_key_focus(null); "cleared"' >/dev/null
+focused=$(ev 'global.display.focus_window ? global.display.focus_window.get_gtk_application_id() : "none"')
+[[ "$focused" == "is.abn.GhosttyQuickTerminal" ]] \
+  || fail "the terminal has no keyboard focus to press anything at: $focused"
+
+press_shift_ctrl() {
+  for k in Control_L Shift_L "$1"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down $k'" >/dev/null
+  done
+  for k in "$1" Shift_L Control_L; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up $k'" >/dev/null
+  done
+  sleep 3
+}
+overview_shot() {
+  gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+    --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/ov-$1.png" >/dev/null
+  [[ -s "$sandbox/ov-$1.png" ]] || fail "no screenshot taken for $1"
+}
+# Share of sampled pixels that really differ. A bounding box would call a
+# blinking cursor and a clock most of the screen.
+changed_pct() {
+  python3 - "$sandbox/ov-$1.png" "$sandbox/ov-$2.png" <<'PY'
+import sys
+import gi
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf
+a = GdkPixbuf.Pixbuf.new_from_file(sys.argv[1])
+b = GdkPixbuf.Pixbuf.new_from_file(sys.argv[2])
+if (a.get_width(), a.get_height()) != (b.get_width(), b.get_height()):
+    raise SystemExit('the two screenshots are different sizes')
+pa, pb = a.get_pixels(), b.get_pixels()
+sa, sb = a.get_rowstride(), b.get_rowstride()
+ca, cb = a.get_n_channels(), b.get_n_channels()
+changed = count = 0
+for y in range(0, a.get_height(), 4):
+    for x in range(0, a.get_width(), 4):
+        oa, ob = y * sa + x * ca, y * sb + x * cb
+        if max(abs(pa[oa + i] - pb[ob + i]) for i in range(3)) > 12:
+            changed += 1
+        count += 1
+print(round(1000 * changed / count))
+PY
+}
+
+overview_shot bare
+# Letters first: if typing does not show, a shortcut that does nothing cannot
+# be told apart from a terminal that never heard it, and the rest is noise.
+for _ in 1 2 3 4 5 6; do
+  ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_w, imports.gi.Clutter.KeyState.PRESSED); 'd'" >/dev/null
+  ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_w, imports.gi.Clutter.KeyState.RELEASED); 'u'" >/dev/null
+done
+sleep 3
+overview_shot typed
+typed_pm=$(changed_pct bare typed)
+[[ "$typed_pm" -gt 0 ]] \
+  || fail 'typing never reached the terminal, so no shortcut of its own can be measured'
+
+# A second tab, so an overview has a grid to draw rather than one thumbnail.
+press_shift_ctrl t
+overview_shot before
+# Then a combination Ghostty does nothing with, to size up the noise a
+# cursor and a clock make on their own.
+press_shift_ctrl F9
+overview_shot control
+control_pm=$(changed_pct before control)
+press_shift_ctrl g
+overview_shot after
+after_pm=$(changed_pct before after)
+[[ "$after_pm" -gt $((control_pm * 3)) && "$after_pm" -ge 10 ]] \
+  || fail "the overview shortcut changed $((after_pm / 10)).$((after_pm % 10))% of the screen against $((control_pm / 10)).$((control_pm % 10))% for a combination that does nothing"
+
+# Pressing it again is the obvious way to put the overview away and it is
+# not one: Ghostty answers its keybinds on a terminal surface, and the open
+# overview is not one, so the key falls through to GTK. That is what this
+# guards. With `ctrl+shift+d`, the combination this used to default to, GTK
+# answered with `Do you want to use GTK Inspector?` over the terminal.
+press_shift_ctrl g
+overview_shot again
+[[ "$(changed_pct after again)" -le 10 ]] \
+  || fail 'pressing the overview shortcut twice brought something else up, GTK'\''s inspector most likely'
+
+# Escape is what closes it, which is the one thing a user has to be told.
+ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.PRESSED); 'd'" >/dev/null
+ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_Escape, imports.gi.Clutter.KeyState.RELEASED); 'u'" >/dev/null
+sleep 3
+overview_shot closed
+closed_pm=$(changed_pct before closed)
+[[ "$closed_pm" -lt $((after_pm / 2)) ]] \
+  || fail "Escape did not close the overview: $closed_pm against $after_pm"
+step 'the overview shortcut opens the tab grid, and Escape closes it'
 
 # Restarting the terminal has to pass both files, appearance first.
 pid=$(ev 'global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid()')

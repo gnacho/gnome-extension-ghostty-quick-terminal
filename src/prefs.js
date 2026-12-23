@@ -311,7 +311,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
         const overview = new Adw.EntryRow({
             title: _('Tab overview shortcut'),
-            tooltip_text: _('Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing.'),
+            tooltip_text: _('Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Escape closes the overview: Ghostty answers its keybinds on a terminal surface, and the overview is not one, so this combination does not put it away again. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing.'),
         });
         settings.bind('tab-overview-shortcut', overview, 'text', Gio.SettingsBindFlags.DEFAULT);
         group.add(overview);

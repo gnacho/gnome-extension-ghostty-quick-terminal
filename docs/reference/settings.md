@@ -33,7 +33,7 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `tab-bar-window-controls` | `b` | `false` | Keeps the minimise and close buttons the tab bar brings along. Off hides them through a CSS file, since Ghostty has no setting for them |
 | `tab-bar-menu` | `b` | `false` | Keeps Ghostty's main menu button in the tab bar. Off hides it the same way |
 | `tab-menu` | `b` | `true` | Adds a new tab, the command palette and these preferences to the menu a secondary click on a tab opens, which Ghostty ships with one item in it. Reads the interface file out of the installed Ghostty, so it needs GLib's `gresource`; without it the menu stays as Ghostty ships it. Takes effect the next time the terminal starts |
-| `tab-overview-shortcut` | `s` | `'ctrl+shift+d'` | Ghostty keybind that opens the native tab overview, written only to the file the quick terminal reads; empty writes nothing |
+| `tab-overview-shortcut` | `s` | `'ctrl+shift+g'` | Ghostty keybind that opens the native tab overview, written only to the file the quick terminal reads; empty writes nothing |
 | `window-theme` | `s` | `'config'` | Window theme: `config`, `auto`, `system`, `light`, `dark` or `ghostty` |
 | `font-size` | `i` | `0` | Font size in points, up to 72; `0` takes it from the Ghostty config |
 | `padding` | `i` | `-1` | Window padding in pixels on both axes, up to 200; `-1` takes it from the Ghostty config |

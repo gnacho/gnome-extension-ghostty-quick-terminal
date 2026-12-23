@@ -183,9 +183,9 @@
       <description>Adds a new tab, the command palette and the extension's own preferences to the menu a secondary click on a tab opens, which Ghostty ships with one item in it. Takes effect the next time the terminal starts, and needs GLib's gresource tool to read the interface file out of the installed Ghostty: without it the menu stays as Ghostty ships it.</description>
     </key>
     <key name="tab-overview-shortcut" type="s">
-      <default>'ctrl+shift+d'</default>
+      <default>'ctrl+shift+g'</default>
       <summary>Tab overview keybind</summary>
-      <description>Ghostty keybinding that opens the native tab overview, written to the config file only the quick terminal reads so it never reaches a Ghostty window that has a title bar to click. Ghostty binds no key to the overview itself, which is why a drop-down with no title bar has no way to it. Empty writes nothing. The combination is Ghostty's own syntax, lower case and joined with plus signs.</description>
+      <description>Ghostty keybinding that opens the native tab overview, written to the config file only the quick terminal reads so it never reaches a Ghostty window that has a title bar to click. Ghostty binds no key to the overview itself, which is why a drop-down with no title bar has no way to it. The overview is closed with Escape, not with this combination again: Ghostty answers its keybinds on a terminal surface, and the overview is not one. Empty writes nothing. The combination is Ghostty's own syntax, lower case and joined with plus signs.</description>
     </key>
     <key name="confirm-close" type="s">
       <choices>
