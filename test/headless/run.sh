@@ -954,7 +954,8 @@ printf 'wait-after-command = true\n' > "$probe/ghostty/config"
 grep -q '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)" \
   || fail 'Ghostty no longer reports wait-after-command, so the check below proves nothing'
 printf 'wait-after-command = true\nconfig-file = %s\n' "$pinned" > "$probe/ghostty/config"
-kept=$(grep -c '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)")
+# Counting none is the answer wanted here, and grep calls that a failure.
+kept=$(grep -c '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)" || true)
 rm -rf "$probe"
 [[ "$kept" -eq 0 ]] \
   || fail 'the pinned config no longer turns wait-after-command off'
