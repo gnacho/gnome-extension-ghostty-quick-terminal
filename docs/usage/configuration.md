@@ -55,7 +55,7 @@ it, so a change can be watched as it is made even with autohide on.
 | Confirm before closing | From the Ghostty config | Asks before closing a tab or split with something still running in it |
 | Animation duration | From the Ghostty config | Milliseconds to slide in and out. Zero drops it instantly and -1 takes `quick-terminal-animation-duration` from the Ghostty config |
 | Panel icon | On | Adds a terminal button to the top bar. The primary button toggles the drop-down, the secondary one opens Ghostty's own menu |
-| Extra arguments | none | Appended to the Ghostty command line |
+| Extra arguments | none | Appended to the Ghostty command line. Quotes work as in a shell, and text with one left open is not saved |
 
 ### Tabs
 
@@ -86,16 +86,31 @@ it, so a change can be watched as it is made even with autohide on.
 | Setting | Default | Effect |
 |---------|---------|--------|
 | Toggle shortcut | `Ctrl+Escape` | Shows, focuses or hides the terminal. The key next to the 1 is the usual choice for a drop-down, and it is not a choice this can make: it is grave on an American keyboard and masculine on a Spanish one, where grave exists only as a dead key no shortcut can use. Escape is on every layout, and of the combinations it makes GNOME leaves this one alone, taking Alt+Escape, Ctrl+Alt+Escape and Super+Shift+Escape instead |
-| Tab overview shortcut | `ctrl+shift+g` | Opens Ghostty's own tab overview, the grid of open tabs. Escape closes it again: Ghostty answers its keybinds on a terminal surface, and the overview is not one, so pressing this a second time does nothing. Ghostty leaves the overview unbound and draws its button in a title bar this window has not, so there is otherwise no way to it at all. The keybind is written to the config file only the quick terminal reads, never to a Ghostty window that has a title bar. Ghostty syntax, lower case, joined with plus signs; empty adds nothing, and anything that is not a plain combination is dropped rather than written |
 
 Maximizing has a shortcut on this page too, unset by default.
+
+The rows under it, for tabs, splits and text, are the keybinds Ghostty itself
+answers to. They show what your Ghostty config gives each action until you
+change one. A combination is captured by pressing it and replaces the ones the
+action had, Backspace leaves the action with none, and the arrow at the end of
+the row puts back what it had. All of it is written to the config file only
+the quick terminal reads, so your other Ghostty windows keep their keys. A row
+names whatever already holds a combination, whether that is the shell, which
+hears it before the terminal does, or another Ghostty action, which gives it
+up.
+
+Tab overview is `Ctrl+Shift+G`, one the extension brings: Ghostty leaves the
+overview unbound and draws its button in a title bar this window has not, so
+there is otherwise no way to it. Escape closes it again. Ghostty answers its
+keybinds on a terminal surface, and the overview is not one, so pressing the
+combination a second time does nothing.
 
 `Ctrl+Down` and `Ctrl+Up` resize the focused terminal by 5 percent along its
 drop axis, and have no row here. The arrow points the way the free edge
 travels when dropping from the top. The shell can only take a combination
 from every application at once, so the two are registered while the terminal
-is on screen and given back the moment it hides. Until then they do not reach
-whatever is running inside it, which matters for a TUI that uses them. The
+has the keyboard and given back the moment it loses it. Until then they do not
+reach whatever is running inside it, which matters for a TUI that uses them. The
 keys behind them, `size-inc` and `size-dec`, can still be set directly, for
 instance to swap them for a terminal that drops from the bottom.
 
@@ -163,8 +178,8 @@ keybind = ctrl+shift+g=toggle_tab_overview
 ```
 
 That file is read after your own config, so this keybind wins over one of
-yours on the same combination. The combination is the Tab overview shortcut
-row in the preferences: change it there, or empty the row to have the
+yours on the same combination. The combination is the Tab overview row of the
+Shortcuts page: change it there, or clear it to have the
 extension write nothing and keep the key entirely to yourself.
 
 Ctrl and Enter go to the terminal rather than to Ghostty. Ghostty binds the

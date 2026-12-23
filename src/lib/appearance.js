@@ -1,6 +1,8 @@
 // Ghostty configuration for the look of the drop-down window. No GNOME
 // imports, unit tested.
 
+import {keybindLines} from './keybinds.js';
+
 // Where Ghostty can put the tab bar. Left and right are missing because
 // Ghostty has no such thing: `gtk-tabs-location` takes top, bottom and
 // hidden. `config` writes nothing at all and leaves the Ghostty config to
@@ -125,30 +127,12 @@ function clampInt(value, max) {
     return Math.min(max, n);
 }
 
-// Ghostty binds 74 keys out of the box and the tab overview is not one of
-// them, so a drop-down with tabs has no way to show them: the overview lives
-// behind an action Ghostty publishes to nobody and a title bar this window
-// does not have. The keybind goes in the extension's own config file, which
-// only the quick terminal reads, so it never reaches the Ghostty windows
-// that do have a title bar to click.
-//
-// Anything that is not a plain combination is dropped rather than written.
-// Ghostty parses its config line by line and a line it cannot read is a
-// warning in a log nobody is watching, so the check happens here.
-const KEYBIND = /^[a-z0-9_+]+$/;
-
-function overviewLine(shortcut) {
-    const combo = String(shortcut).trim().toLowerCase();
-    if (combo === '' || !KEYBIND.test(combo))
-        return null;
-    return `keybind = ${combo}=toggle_tab_overview`;
-}
-
 export function appearanceConfig({
     tabBar = 'config', tabBarAlways = false, opacity = null, theme = '',
     themeDark = '', fontSize = 0, padding = -1, cursorStyle = 'config',
     cursorBlink = 'config', confirmClose = 'config', windowTheme = 'config',
     tabOverview = '', tabBarButtons = false, cssPath = '',
+    shellPath = '', keybinds = {}, ghosttyKeybinds = [],
 } = {}) {
     const lines = [
         '# Written by the Ghostty quick terminal extension on every change.',
@@ -207,8 +191,13 @@ export function appearanceConfig({
         lines.push(`cursor-style-blink = ${cursorBlink === 'on'}`);
     if (TRISTATE.includes(confirmClose) && confirmClose !== 'config')
         lines.push(`confirm-close-surface = ${confirmClose === 'on'}`);
-    const overview = overviewLine(tabOverview);
-    if (overview !== null)
-        lines.push(overview);
+    // The path has no spaces or Ghostty would read arguments in it.
+    if (shellPath !== '' && !/[\s\p{C}]/u.test(shellPath))
+        lines.push(`command = direct:${shellPath}`);
+    // Ghostty binds 74 keys out of the box and the tab overview is not one of
+    // them, so a drop-down with tabs has no way to show them: there is no
+    // title bar to click. This file is only read by the quick terminal, so
+    // none of these keybinds reach the Ghostty windows that do have one.
+    lines.push(...keybindLines(keybinds, ghosttyKeybinds, tabOverview));
     return `${lines.join('\n')}\n`;
 }

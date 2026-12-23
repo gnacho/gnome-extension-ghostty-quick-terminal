@@ -85,7 +85,7 @@ release/check: ## Check that TAG matches version-name in metadata.json
 # its apostrophe stops matching the source, and gettext then finds nothing to
 # translate and quietly answers in English.
 po: ## Update the translation template and catalogues from the sources
-	@xgettext --from-code=UTF-8 --language=JavaScript --keyword=_ --keyword=N_ \
+	@xgettext --from-code=UTF-8 --language=JavaScript --keyword=_ --keyword=N_ --keyword=translate \
 	  --package-name='Ghostty Quick Terminal' --copyright-holder='' \
 	  --msgid-bugs-address='https://github.com/abn/gnome-extension-ghostty-quick-terminal/issues' \
 	  --add-comments=Translators --sort-by-file -o po/.full.pot \

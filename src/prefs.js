@@ -9,10 +9,14 @@ import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Ex
 import {ALIGNMENTS, POSITIONS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
 import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance.js';
+import {formatArgs, parseArgs} from './lib/extraArgs.js';
+import {
+    KEYBIND_GROUPS, RESERVED_TRIGGERS, effectiveKeybinds, keyFromTrigger, parseKeybinds, triggerFromKey,
+} from './lib/keybinds.js';
 import {monitorLabel} from './lib/monitors.js';
 import {inhibitSystemShortcuts} from './lib/systemShortcuts.js';
 import {parseThemes, themeSections, themeValues} from './lib/themes.js';
-import {conflictMessage, findConflict, shortcutKeyAction} from './lib/shortcutConflicts.js';
+import {conflictMessage, findConflict, humanizeKey, shortcutKeyAction} from './lib/shortcutConflicts.js';
 
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
 
@@ -26,6 +30,31 @@ function shortcutTitle(key) {
         'size-dec': _('Shrink the terminal'),
         'toggle-maximize': _('Maximize the terminal'),
     }[key];
+}
+
+const MODIFIERS = [
+    ['ctrl', Gdk.ModifierType.CONTROL_MASK],
+    ['alt', Gdk.ModifierType.ALT_MASK],
+    ['shift', Gdk.ModifierType.SHIFT_MASK],
+    ['super', Gdk.ModifierType.SUPER_MASK],
+];
+
+// Ghostty's spelling of a combination in GTK's, empty when it has none.
+function triggerAccelerator(trigger) {
+    const parsed = keyFromTrigger(trigger);
+    if (!parsed)
+        return '';
+    const keyval = parsed.name
+        ? Gdk.keyval_from_name(parsed.name)
+        : Gdk.unicode_to_keyval(parsed.character.codePointAt(0));
+    const mask = MODIFIERS.filter(([name]) => parsed.mods.includes(name))
+        .reduce((bits, [, bit]) => bits | bit, 0);
+    return Gtk.accelerator_name(keyval, mask);
+}
+
+function acceleratorLabel(accelerator) {
+    const [, keyval, mask] = Gtk.accelerator_parse(accelerator);
+    return Gtk.accelerator_get_label(keyval, mask);
 }
 
 const POSITIONS_WITH_CONFIG = ['config', ...POSITIONS];
@@ -48,7 +77,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         ]));
         window.add(this._page('shortcuts', _('Shortcuts'), 'input-keyboard-symbolic', [
             this._shortcutGroup(window, settings),
-            this._overviewGroup(settings),
+            ...this._keybindGroups(window, settings),
         ]));
     }
 
@@ -61,6 +90,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
 
     _shortcutGroup(window, settings) {
         const group = new Adw.PreferencesGroup({
+            title: _('Anywhere'),
             description: _('A shortcut set here is taken by the shell, so pick combinations no application needs and that GNOME does not already use.'),
         });
         for (const [key, subtitle] of [
@@ -94,7 +124,13 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             settings.connect(`changed::${other}`, sync);
         row.add_suffix(warning);
         row.add_suffix(label);
-        row.connect('activated', () => this._captureShortcut(window, settings, key));
+        row.connect('activated', () => this._capture(window, {
+            read: (keyval, keycode, mask) => Gtk.accelerator_valid(keyval, mask)
+                ? Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask)
+                : null,
+            conflict: accelerator => this._findConflict(accelerator, settings, key),
+            set: accelerator => settings.set_strv(key, accelerator ? [accelerator] : []),
+        }));
         return row;
     }
 
@@ -107,7 +143,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
                 label: `“${shortcutTitle(key)}”`,
                 accelerators: settings.get_strv(key),
             }));
-        return [...ours, ...desktopShortcutOwners()];
+        return [...ours, ...desktopShortcutOwners(_)];
     }
 
     _findConflict(accelerator, settings, key) {
@@ -349,17 +385,157 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return group;
     }
 
-    // Apart from the others because it is Ghostty that answers it, inside
-    // the terminal, and it is typed in Ghostty's own syntax.
-    _overviewGroup(settings) {
-        const group = new Adw.PreferencesGroup({title: _('Inside the terminal')});
-        const overview = new Adw.EntryRow({
-            title: _('Tab overview shortcut'),
-            tooltip_text: _('Ghostty binds no key to its tab overview, and a drop-down has no title bar to click, so the extension adds this one to the config only the quick terminal reads. Escape closes the overview: Ghostty answers its keybinds on a terminal surface, and the overview is not one, so this combination does not put it away again. Ghostty syntax, lower case, joined with plus signs. Empty adds nothing.'),
+    // What Ghostty answers to inside the terminal. The rows start from what
+    // it says it has, the user's config included, and only what is changed
+    // here is stored.
+    _keybindGroups(window, settings) {
+        const binds = parseKeybinds(this._askGhostty(settings, '+list-keybinds', '--plain'));
+        const rows = [];
+        const sync = () => {
+            const active = this._activeKeybinds(settings, binds);
+            const shell = this._shortcutOwners(settings, null);
+            for (const row of rows)
+                row.sync(active, shell);
+        };
+        const groups = KEYBIND_GROUPS.map(({key, title, actions}) => {
+            const group = new Adw.PreferencesGroup({title: _(title)});
+            if (key === 'tabs')
+                group.description = _('From here on it is Ghostty that answers, and only inside the quick terminal. The combinations shown are the ones in your Ghostty config until you change them.');
+
+            for (const {action, title: name} of actions)
+                rows.push(this._keybindRow(window, settings, binds, this._keybindStore(settings, action), _(name)));
+            if (key === 'tabs')
+                rows.push(this._keybindRow(window, settings, binds, this._overviewStore(settings), _('Tab overview')));
+            for (const {row} of rows.filter(entry => !entry.row.parent))
+                group.add(row);
+            return group;
         });
-        settings.bind('tab-overview-shortcut', overview, 'text', Gio.SettingsBindFlags.DEFAULT);
-        group.add(overview);
-        return group;
+        sync();
+        for (const key of ['keybinds', 'tab-overview-shortcut', ...SHORTCUT_KEYS])
+            settings.connect(`changed::${key}`, sync);
+        return groups;
+    }
+
+    _activeKeybinds(settings, binds) {
+        return effectiveKeybinds(settings.get_value('keybinds').deepUnpack(), binds,
+            settings.get_string('tab-overview-shortcut'));
+    }
+
+    _keybindStore(settings, action) {
+        const read = () => settings.get_value('keybinds').deepUnpack();
+        const write = custom => settings.set_value('keybinds', new GLib.Variant('a{ss}', custom));
+        return {
+            action,
+            changed: () => action in read(),
+            set: trigger => write({...read(), [action]: trigger}),
+            reset: () => {
+                const custom = read();
+                delete custom[action];
+                write(custom);
+            },
+        };
+    }
+
+    // The overview has a setting of its own because Ghostty binds nothing
+    // to it, so its default is one the extension brings.
+    _overviewStore(settings) {
+        const key = 'tab-overview-shortcut';
+        return {
+            action: 'toggle_tab_overview',
+            changed: () => settings.get_string(key) !== settings.get_default_value(key).unpack(),
+            set: trigger => settings.set_string(key, trigger),
+            reset: () => settings.reset(key),
+        };
+    }
+
+    _keybindRow(window, settings, binds, store, title) {
+        const row = new Adw.ActionRow({title, activatable: true});
+        const warning = new Gtk.Image({
+            icon_name: 'dialog-warning-symbolic',
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
+        const label = new Gtk.ShortcutLabel({disabled_text: _('Not set'), valign: Gtk.Align.CENTER});
+        const reset = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: _('Put back what it had'),
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        reset.connect('clicked', () => store.reset());
+        for (const suffix of [warning, label, reset])
+            row.add_suffix(suffix);
+        row.connect('activated', () => this._capture(window, {
+            read: (keyval, keycode, mask, group) => this._triggerFromEvent(keyval, keycode, mask, group),
+            conflict: trigger => this._keybindConflict(trigger, store.action,
+                this._activeKeybinds(settings, binds), this._shortcutOwners(settings, null)),
+            set: trigger => store.set(trigger),
+        }));
+        const sync = (active, shell) => {
+            const triggers = active.filter(({action}) => action === store.action).map(({trigger}) => trigger);
+            const [first = '', ...others] = triggers.map(triggerAccelerator).filter(Boolean);
+            label.accelerator = first;
+            row.subtitle = others.length === 0 ? '' : GLib.markup_escape_text(
+                // Translators: %s is a list of key combinations.
+                _('Also %s').replace('%s', others.map(acceleratorLabel).join(', ')), -1);
+            reset.visible = store.changed();
+            const conflict = triggers.length === 0
+                ? null
+                : this._keybindConflict(triggers[0], store.action, active, shell);
+            warning.visible = conflict !== null;
+            warning.tooltip_text = conflictMessage(conflict, _);
+        };
+        return {row, sync};
+    }
+
+    // The shell is asked first: what it holds never reaches Ghostty, while
+    // another action inside the terminal can be made to give way.
+    _keybindConflict(trigger, action, active, shell) {
+        const accelerator = triggerAccelerator(trigger);
+        const taken = findConflict(accelerator, shell, normalizeAccelerator);
+        if (taken)
+            return {...taken, unreachable: true};
+        const names = new Map(KEYBIND_GROUPS.flatMap(group => group.actions)
+            .map(entry => [entry.action, _(entry.title)]));
+        names.set('toggle_tab_overview', _('Tab overview'));
+        return findConflict(accelerator, active
+            .filter(bind => bind.action !== action)
+            .map(bind => ({
+                label: `“${names.get(bind.action) ?? humanizeKey(bind.action)}”`,
+                accelerators: [triggerAccelerator(bind.trigger)],
+            })), normalizeAccelerator);
+    }
+
+    // Ghostty goes by what a key types without modifiers, so Shift and 2 is
+    // shift+2 whatever the layout puts up there. The keypad is the exception:
+    // without Num Lock its keys are other keys.
+    _triggerFromEvent(keyval, keycode, mask, group) {
+        let key = keyval;
+        if (!Gdk.keyval_name(keyval)?.startsWith('KP_')) {
+            const [ok, plain] = Gdk.Display.get_default().translate_key(keycode, 0, group);
+            if (ok)
+                key = plain;
+        }
+        const code = Gdk.keyval_to_unicode(key);
+        const trigger = triggerFromKey({
+            name: Gdk.keyval_name(key) ?? '',
+            character: code > 0x20 ? String.fromCodePoint(code) : '',
+            mods: MODIFIERS.filter(([, bit]) => mask & bit).map(([name]) => name),
+        });
+        return trigger && !RESERVED_TRIGGERS.includes(trigger) ? trigger : null;
+    }
+
+    _askGhostty(settings, ...args) {
+        try {
+            const proc = Gio.Subprocess.new(
+                [settings.get_string('ghostty-command'), ...args],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            const [, stdout] = proc.communicate_utf8(null, null);
+            return proc.get_successful() ? stdout : '';
+        } catch (error) {
+            console.debug(`ghostty-quick-terminal: no answer to ${args[0]}: ${error.message}`);
+            return '';
+        }
     }
 
     // Ghostty knows its own themes, so it is asked rather than guessed.
@@ -367,16 +543,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     // the dialog is being built. Asked it cannot be, the row falls back to
     // a text field: an empty picker would offer nothing at all.
     _themeList(settings) {
-        try {
-            const proc = Gio.Subprocess.new(
-                [settings.get_string('ghostty-command'), '+list-themes', '--plain'],
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
-            const [, stdout] = proc.communicate_utf8(null, null);
-            return proc.get_successful() ? parseThemes(stdout) : [];
-        } catch (error) {
-            console.debug(`ghostty-quick-terminal: no theme list: ${error.message}`);
-            return [];
-        }
+        return parseThemes(this._askGhostty(settings, '+list-themes', '--plain'));
     }
 
     // A searchable picker rather than a name to type, because Ghostty
@@ -498,7 +665,8 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         const current = settings.get_string('monitor');
         if (!values.includes(current)) {
             values.push(current);
-            labels.push(`${current} (not connected)`);
+            // Translators: %s is a monitor name.
+            labels.push(_('%s (not connected)').replace('%s', current));
         }
         const row = new Adw.ComboRow({
             title: _('Monitor'),
@@ -517,14 +685,20 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             description: _('Position, monitor, autohide and animation start from the quick-terminal keys in your Ghostty config. Anything set here wins over the file.'),
         });
         const args = new Adw.EntryRow({title: _('Extra arguments'), show_apply_button: true});
-        args.text = settings.get_strv('extra-args').join(' ');
+        args.text = formatArgs(settings.get_strv('extra-args'));
+        args.connect('changed', () => args.remove_css_class('error'));
         args.connect('apply', () => {
-            try {
-                const [, argv] = GLib.shell_parse_argv(args.text);
+            const argv = parseArgs(args.text);
+            if (argv) {
                 settings.set_strv('extra-args', argv);
-            } catch {
-                settings.set_strv('extra-args', []);
+                return;
             }
+            // What was stored stays: one quote too few is no reason to
+            // lose the rest.
+            args.add_css_class('error');
+            window.add_toast(new Adw.Toast({
+                title: _('Not saved: a quote is left open in the extra arguments'),
+            }));
         });
         group.add(args);
 
@@ -541,7 +715,9 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         return group;
     }
 
-    _captureShortcut(parent, settings, key) {
+    // `read` turns a key press into a combination, or null for one that
+    // cannot be used; `set` stores it, empty for none.
+    _capture(parent, {read, conflict: findTaken, set}) {
         const dialog = new Adw.Dialog({title: _('Set shortcut'), content_width: 360});
         const box = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
@@ -551,33 +727,40 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             margin_start: 24,
             margin_end: 24,
         });
-        box.append(new Gtk.Label({label: _('Press a key combination.')}));
+        const prompt = new Gtk.Label({
+            label: _('Press a key combination.'),
+            wrap: true,
+            justify: Gtk.Justification.CENTER,
+        });
+        box.append(prompt);
         box.append(new Gtk.Label({label: _('Backspace on its own clears it. Escape on its own cancels. With a modifier they are shortcuts like any other.'), css_classes: ['dim-label'], wrap: true, justify: Gtk.Justification.CENTER}));
         dialog.set_child(box);
 
         const controller = new Gtk.EventControllerKey();
         controller.connect('key-pressed', (ctrl, keyval, keycode, state) => {
             const mask = state & Gtk.accelerator_get_default_mod_mask();
-            const action = shortcutKeyAction(
-                keyval, mask, Gtk.accelerator_valid(keyval, mask));
+            const value = read(keyval, keycode, mask, ctrl.get_group());
+            const action = shortcutKeyAction(keyval, mask, value !== null);
             if (action === 'cancel') {
                 dialog.close();
                 return Gdk.EVENT_STOP;
             }
             if (action === 'clear') {
-                settings.set_strv(key, []);
+                set('');
                 dialog.close();
                 return Gdk.EVENT_STOP;
             }
-            if (action === 'ignore')
+            if (action === 'ignore') {
+                if (!ctrl.get_current_event()?.is_modifier())
+                    prompt.label = _('That combination cannot be used here. Press another one.');
                 return Gdk.EVENT_PROPAGATE;
-            const accelerator = Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask);
+            }
             dialog.close();
-            const conflict = this._findConflict(accelerator, settings, key);
+            const conflict = findTaken(value);
             if (conflict)
-                this._confirmConflict(parent, settings, key, accelerator, conflict);
+                this._confirmConflict(parent, conflict, () => set(value));
             else
-                settings.set_strv(key, [accelerator]);
+                set(value);
             return Gdk.EVENT_STOP;
         });
         dialog.add_controller(controller);
@@ -595,7 +778,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
     // Taking a combination the desktop already answers to is allowed, since
     // only the person at the keyboard knows which action they would rather
     // keep, but it is never done without saying so.
-    _confirmConflict(parent, settings, key, accelerator, conflict) {
+    _confirmConflict(parent, conflict, accept) {
         const dialog = new Adw.AlertDialog({
             heading: _('Combination already in use'),
             body: conflictMessage(conflict, _),
@@ -607,7 +790,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         dialog.set_close_response('cancel');
         dialog.connect('response', (_dialog, response) => {
             if (response === 'replace')
-                settings.set_strv(key, [accelerator]);
+                accept();
         });
         dialog.present(parent);
     }

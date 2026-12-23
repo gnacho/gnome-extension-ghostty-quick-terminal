@@ -8,6 +8,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     autohide: false,
     animationMs: 200,
     screen: 'primary',
+    shell: '',
 });
 
 // Returns a Map from key to the list of values seen, in order. Repeated
@@ -47,6 +48,7 @@ export function quickTerminalSettings(map) {
             ? Math.min(2000, Math.round(duration * 1000))
             : DEFAULT_CONFIG.animationMs,
         screen: screen === 'mouse' ? 'pointer' : 'primary',
+        shell: last(map, 'command') ?? '',
     };
 }
 

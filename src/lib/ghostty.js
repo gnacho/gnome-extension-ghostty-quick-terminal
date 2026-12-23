@@ -4,8 +4,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-
 import {parseShowConfig, quickTerminalSettings} from './ghosttyConfig.js';
+import {parseKeybinds} from './keybinds.js';
 
 // Patching the prototype belongs where it happens once, not inside a
 // function that is called on every config reload.
@@ -76,14 +76,28 @@ export class GhosttyClient {
     }
 }
 
-export async function loadQuickTerminalConfig(command, cancellable) {
-    const proc = Gio.Subprocess.new(
-        [command, '+show-config'],
+async function runGhostty(argv, cancellable) {
+    const proc = Gio.Subprocess.new(argv,
         Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
     const [stdout] = await proc.communicate_utf8_async(null, cancellable);
     if (!proc.get_successful())
-        throw new Error(`${command} +show-config exited with ${proc.get_exit_status()}`);
-    return quickTerminalSettings(parseShowConfig(stdout));
+        throw new Error(`${argv.join(' ')} exited with ${proc.get_exit_status()}`);
+    return stdout;
+}
+
+// What Ghostty makes of the user's config. The keybinds come from a command
+// of their own because `+show-config` only prints the ones that were changed.
+export async function loadQuickTerminalConfig(command, cancellable) {
+    const config = parseShowConfig(await runGhostty([command, '+show-config'], cancellable));
+    let keybinds = [];
+    try {
+        keybinds = parseKeybinds(
+            await runGhostty([command, '+list-keybinds', '--plain'], cancellable));
+    } catch (e) {
+        if (e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            throw e;
+    }
+    return {...quickTerminalSettings(config), keybinds};
 }
 
 // The interface file Ghostty builds its window from, read out of the binary
@@ -98,7 +112,8 @@ export async function loadQuickTerminalConfig(command, cancellable) {
 // always did.
 //
 // Synchronous on purpose, and once: it happens on the first launch, where a
-// process is about to be spawned anyway, and the answer is kept.
+// process is about to be spawned anyway, and the answer is kept for as long
+// as the binary is the same.
 function runSync(argv) {
     try {
         const proc = Gio.Subprocess.new(argv,
@@ -110,10 +125,30 @@ function runSync(argv) {
     }
 }
 
+function binaryPath(command) {
+    return GLib.path_is_absolute(command) ? command : GLib.find_program_in_path(command);
+}
+
+// Tells one installed Ghostty from the next, so what was read from a binary
+// is read again once an update has replaced it.
+export function binaryStamp(command) {
+    const path = binaryPath(command);
+    if (!path)
+        return '';
+    try {
+        const info = Gio.File.new_for_path(path).query_info(
+            'time::modified,time::modified-usec,standard::size,unix::inode',
+            Gio.FileQueryInfoFlags.NONE, null);
+        return [path, info.get_attribute_as_string('time::modified'),
+            info.get_attribute_as_string('time::modified-usec'), info.get_size(),
+            info.get_attribute_as_string('unix::inode')].join(' ');
+    } catch {
+        return path;
+    }
+}
+
 export function windowUi(command) {
-    const binary = GLib.path_is_absolute(command)
-        ? command
-        : GLib.find_program_in_path(command);
+    const binary = binaryPath(command);
     if (!binary || !GLib.find_program_in_path('gresource'))
         return null;
     const listing = runSync(['gresource', 'list', binary]);
@@ -131,8 +166,10 @@ export function windowUi(command) {
 }
 
 // Watches the Ghostty config directory and its config.d drop-ins. Changes
-// are coalesced into one callback; nothing runs between changes. If the
-// directory does not exist yet, its parent is watched until it appears.
+// are coalesced into one callback; nothing runs between changes. A directory
+// can also come and go while it is watched, and a monitor on one that went
+// says nothing about the one that takes its place, so the parent is watched
+// too and the monitors are set up again whenever that happens.
 export class ConfigWatcher {
     constructor(onChange) {
         this._onChange = onChange;
@@ -147,17 +184,18 @@ export class ConfigWatcher {
         for (const monitor of this._monitors)
             monitor.cancel();
         this._monitors = [];
-        if (!this._dir.query_exists(null)) {
-            this._watch(this._dir.get_parent(), (monitor, file) => {
-                if (file.equal(this._dir)) {
-                    this._arm();
-                    this._schedule();
-                }
-            });
-            return;
-        }
-        this._watch(this._dir, () => this._schedule());
-        this._watch(this._dir.get_child('config.d'), () => this._schedule());
+        const dropIns = this._dir.get_child('config.d');
+        const rearm = (_monitor, file, _other, event) => {
+            if (![Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED].includes(event) ||
+                ![this._dir, dropIns].some(dir => dir.equal(file)))
+                return false;
+            this._arm();
+            this._schedule();
+            return true;
+        };
+        this._watch(this._dir.get_parent(), rearm);
+        this._watch(this._dir, (...change) => rearm(...change) || this._schedule());
+        this._watch(dropIns, () => this._schedule());
     }
 
     _watch(file, onChanged) {
