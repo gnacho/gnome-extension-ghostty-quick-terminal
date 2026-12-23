@@ -11,7 +11,7 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `toggle` | `as` | `['<Control>grave']` | Keybinding that shows, focuses or hides the terminal |
+| `toggle` | `as` | `['<Control>Escape']` | Keybinding that shows, focuses or hides the terminal |
 | `size-inc` | `as` | `['<Control>Down']` | Keybinding that grows the focused terminal by 5 percent, the arrow following the edge a top drop grows towards; registered only while the terminal is on screen |
 | `size-dec` | `as` | `['<Control>Up']` | Keybinding that shrinks the focused terminal by 5 percent, back the way it came; registered only while the terminal is on screen |
 | `toggle-maximize` | `as` | `[]` | Keybinding that fills the work area with the focused terminal and puts it back |

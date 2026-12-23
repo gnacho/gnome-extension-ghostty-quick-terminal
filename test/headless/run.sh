@@ -837,6 +837,31 @@ ext_call Show >/dev/null
 sleep 2
 step 'the maximize shortcut needs a focused terminal'
 
+# The shortcut that opens the terminal is the first thing anyone touches, and
+# nothing here had ever pressed it. The default is what gets pressed, not a
+# combination chosen to pass, because a default no keyboard can type is how
+# this came to be looked at: the old one was `<Control>grave`, and a Spanish
+# layout has masculine on that key and grave only as a dead key.
+ext_settings reset toggle
+sleep 1
+ext_call Hide >/dev/null
+sleep 2
+press_ctrl Escape
+sleep 2
+opened=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/GhosttyQuickTerminal \
+  --method org.freedesktop.DBus.Properties.Get is.abn.GhosttyQuickTerminal Visible)
+[[ "$opened" == "(<true>,)" ]] \
+  || fail "the default shortcut did not open the terminal: $opened"
+press_ctrl Escape
+sleep 2
+closed=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/GhosttyQuickTerminal \
+  --method org.freedesktop.DBus.Properties.Get is.abn.GhosttyQuickTerminal Visible)
+[[ "$closed" == "(<false>,)" ]] \
+  || fail "the default shortcut did not close the terminal: $closed"
+ext_call Show >/dev/null
+sleep 2
+step 'the default shortcut opens and closes the terminal'
+
 # Ghostty's menu is reached through the actions GTK publishes for the window,
 # and the address comes off the window itself. If Mutter ever stops carrying
 # it on Wayland the menu goes dead without a word, so the address is checked

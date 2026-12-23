@@ -12,7 +12,7 @@ import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance
 import {monitorLabel} from './lib/monitors.js';
 import {inhibitSystemShortcuts} from './lib/systemShortcuts.js';
 import {parseThemes, themeSections, themeValues} from './lib/themes.js';
-import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflicts.js';
+import {conflictMessage, findConflict, humanizeKey, shortcutKeyAction} from './lib/shortcutConflicts.js';
 
 const GHOSTTY_REFERENCE = 'https://ghostty.org/docs/config/reference#quick-terminal-position';
 
@@ -504,22 +504,24 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
             margin_end: 24,
         });
         box.append(new Gtk.Label({label: _('Press a key combination.')}));
-        box.append(new Gtk.Label({label: _('Backspace clears it. Escape cancels.'), css_classes: ['dim-label']}));
+        box.append(new Gtk.Label({label: _('Backspace on its own clears it. Escape on its own cancels. With a modifier they are shortcuts like any other.'), css_classes: ['dim-label'], wrap: true, justify: Gtk.Justification.CENTER}));
         dialog.set_child(box);
 
         const controller = new Gtk.EventControllerKey();
         controller.connect('key-pressed', (ctrl, keyval, keycode, state) => {
             const mask = state & Gtk.accelerator_get_default_mod_mask();
-            if (keyval === Gdk.KEY_Escape) {
+            const action = shortcutKeyAction(
+                keyval, mask, Gtk.accelerator_valid(keyval, mask));
+            if (action === 'cancel') {
                 dialog.close();
                 return Gdk.EVENT_STOP;
             }
-            if (keyval === Gdk.KEY_BackSpace) {
+            if (action === 'clear') {
                 settings.set_strv(key, []);
                 dialog.close();
                 return Gdk.EVENT_STOP;
             }
-            if (!Gtk.accelerator_valid(keyval, mask))
+            if (action === 'ignore')
                 return Gdk.EVENT_PROPAGATE;
             const accelerator = Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask);
             dialog.close();

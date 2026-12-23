@@ -370,6 +370,17 @@ elsewhere.
   for the clicked tab where it needs one and has none for closing, so the
   menu would close the selected tab instead; and moving a tab, because there
   is no action at all, only the keybinds.
+- Gave up on `<Control>grave` as the default shortcut, which cannot be typed
+  on a Spanish keyboard at all: the key next to the 1 is masculine there and
+  grave exists only as a dead key. `<Control>Escape` instead, on every layout
+  and left alone by GNOME, which takes Alt, Ctrl+Alt and Super+Shift with
+  Escape but not Control on its own.
+- Stopped the capture dialog taking Escape and Backspace whatever the
+  modifiers, which is what had kept `Ctrl+Escape` from ever being set: on
+  their own they still cancel and clear, and modified they are combinations
+  like any other. Measured first: `Gtk.accelerator_valid` accepts both.
+- Corrected the claim that ddterm answers to `<Control>Escape`. Read out of
+  its installed schema, its default is `F12`.
 - Cut the tab menu down to what one tab is about after seeing it in use: the
   four splits went, since the button beside the new tab one opens all four
   from the same bar, and the Ghostty configuration went with them. In their

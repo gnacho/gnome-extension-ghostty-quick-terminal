@@ -3,9 +3,9 @@
   <schema id="org.gnome.shell.extensions.ghostty-quick-terminal"
           path="/org/gnome/shell/extensions/ghostty-quick-terminal/">
     <key name="toggle" type="as">
-      <default><![CDATA[['<Control>grave']]]></default>
+      <default><![CDATA[['<Control>Escape']]]></default>
       <summary>Toggle shortcut</summary>
-      <description>Shows, focuses or hides the quick terminal.</description>
+      <description>Shows, focuses or hides the quick terminal. Ctrl+Escape because it is on every keyboard and GNOME leaves it free: the desktop takes Alt+Escape, Ctrl+Alt+Escape and Super+Shift+Escape, not this one. A key next to the 1 would be the usual choice for a drop-down, but it is not grave on most layouts: a Spanish keyboard has masculine there and grave only as a dead key, which no shortcut can use.</description>
     </key>
     <key name="size-inc" type="as">
       <default><![CDATA[['<Control>Down']]]></default>

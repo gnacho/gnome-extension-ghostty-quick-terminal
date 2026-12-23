@@ -22,7 +22,10 @@ import {
     findConflict,
     humanizeKey,
     isScannableKey,
+    KEY_BACKSPACE,
+    KEY_ESCAPE,
     KEYBINDING_SCHEMAS,
+    shortcutKeyAction,
 } from '../src/lib/shortcutConflicts.js';
 import {inhibitSystemShortcuts} from '../src/lib/systemShortcuts.js';
 
@@ -315,6 +318,19 @@ eq(KEYBINDING_SCHEMAS.includes('org.gnome.shell.keybindings'), true, 'the shell 
 eq(conflictMessage(null), '', 'no conflict says nothing');
 eq(conflictMessage({label: 'Shift overview down', accelerator: '<Super><Alt>Down'}).startsWith('Shift overview down already uses'),
     true, 'the message names the owner');
+
+// Escape and Backspace close the dialog and empty the setting when they
+// arrive on their own, and are combinations like any other when they arrive
+// with a modifier. Taking them either way is what kept Ctrl+Escape, a
+// combination GNOME leaves free, from ever being set.
+const CTRL = 1 << 2;
+eq(shortcutKeyAction(KEY_ESCAPE, 0, true), 'cancel', 'a bare Escape cancels');
+eq(shortcutKeyAction(KEY_BACKSPACE, 0, true), 'clear', 'a bare Backspace clears');
+eq(shortcutKeyAction(KEY_ESCAPE, CTRL, true), 'set', 'Ctrl+Escape is a shortcut');
+eq(shortcutKeyAction(KEY_BACKSPACE, CTRL, true), 'set', 'Ctrl+Backspace is a shortcut');
+eq(shortcutKeyAction(0x074, CTRL, true), 'set', 'an ordinary combination is set');
+eq(shortcutKeyAction(0xffe3, 0, false), 'ignore', 'a modifier alone is waited out');
+eq(shortcutKeyAction(0xff09, CTRL, false), 'ignore', 'a combination GTK refuses is waited out');
 
 // Capturing a combination the desktop already answers to only works while
 // the compositor hands its own keys over, so the dialog asks for them and

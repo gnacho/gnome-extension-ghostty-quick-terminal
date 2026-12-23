@@ -29,7 +29,7 @@ Log out and back in, then enable it:
 gnome-extensions enable ghostty-quick-terminal@abn.is
 ```
 
-Press Control and grave, the key left of 1, to drop the terminal down.
+Press Control and Escape to drop the terminal down.
 Press it again to put it away. `Ctrl+Down` and `Ctrl+Up` resize it while it
 is on screen. The shortcuts can be changed in the preferences.
 

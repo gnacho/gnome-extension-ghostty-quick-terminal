@@ -39,7 +39,7 @@ or from the Extensions app.
 
 | Setting | Default | Effect |
 |---------|---------|--------|
-| Toggle shortcut | Control and grave | Shows, focuses or hides the terminal |
+| Toggle shortcut | `Ctrl+Escape` | Shows, focuses or hides the terminal. The key next to the 1 is the usual choice for a drop-down, and it is not a choice this can make: it is grave on an American keyboard and masculine on a Spanish one, where grave exists only as a dead key no shortcut can use. Escape is on every layout, and of the combinations it makes GNOME leaves this one alone, taking Alt+Escape, Ctrl+Alt+Escape and Super+Shift+Escape instead |
 | Grow and shrink shortcuts | `Ctrl+Down`, `Ctrl+Up` | Resize the focused terminal by 5 percent along its drop axis. The arrow points the way the free edge travels, so a terminal dropping from the top grows with `Ctrl+Down`. Dropped from the bottom it grows upwards instead, and the two want swapping. The shell can only take a combination from every application at once, so these two are registered while the terminal is on screen and given back the moment it hides. While the drop-down is open they do not reach whatever is running inside it, which matters for a TUI that uses them |
 | Position | From the Ghostty config | Edge the terminal drops from. Same five values as `quick-terminal-position`, which is where the default comes from |
 | Hide when it loses focus | From the Ghostty config | Puts the terminal away as soon as another window takes the keyboard, overriding `quick-terminal-autohide` |
@@ -88,8 +88,13 @@ The check reads the GSettings schemas, which is all the preferences can see
 from outside the shell. A shortcut an application grabs for itself, rather
 than registering it with GNOME, is not in there and cannot be reported.
 Neither is one held by another extension, which keeps its shortcuts in a
-schema of its own: ddterm, for one, answers to `<Control>Escape` without the
-desktop knowing.
+schema of its own: ddterm, for one, answers to `F12` out of the box without
+the desktop knowing, in `org.gnome.shell.extensions.ddterm`.
+
+A combination is set by pressing it in a dialog, where Escape and Backspace
+do a second job: on their own they cancel and clear, and with a modifier
+they are combinations like any other. `Ctrl+Escape` can therefore be set,
+which is what the default is.
 
 ## Ghostty's menu without a title bar
 
