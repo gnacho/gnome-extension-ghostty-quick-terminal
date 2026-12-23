@@ -370,6 +370,11 @@ elsewhere.
   for the clicked tab where it needs one and has none for closing, so the
   menu would close the selected tab instead; and moving a tab, because there
   is no action at all, only the keybinds.
+- Documented on the configuration page that the panel menu now closes a tab
+  and renames one, and that closing takes a parameter Ghostty will not
+  default for us: registered with a string, it does nothing at all when
+  activated without one. The mode sent is `this`, the tab that is selected,
+  which is the right tab for a menu acting on the window as a whole.
 - Recorded here a translation defect the work uncovered, since it was silent
   and would have bitten any string: the template was generated with
   `--omit-header`, which leaves xgettext with no charset to write in and

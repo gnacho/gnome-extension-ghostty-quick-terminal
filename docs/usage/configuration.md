@@ -94,12 +94,22 @@ desktop knowing.
 ## Ghostty's menu without a title bar
 
 Ghostty draws its menu in the title bar, which a drop-down window has not, so
-the panel icon carries it: a secondary click offers New Tab, the four splits
-and the command palette, acting on the terminal that is open, or bringing it
-down first if it is not. Nothing is reimplemented here. GTK publishes a
-window's actions on the session bus and tells the compositor where they are,
-which is how a desktop draws an application's menu without the application
-drawing it, and the shell activates them by name.
+the panel icon carries it: a secondary click offers New Tab, Close Tab,
+Change Tab Title, the four splits and the command palette, acting on the
+terminal that is open, or bringing it down first if it is not. Nothing is
+reimplemented here. GTK publishes a window's actions on the session bus and
+tells the compositor where they are, which is how a desktop draws an
+application's menu without the application drawing it, and the shell
+activates them by name.
+
+Closing a tab closes the one that is selected, which is what this menu should
+do: it hangs off the panel and acts on the window as a whole. It is also the
+one action here taking a parameter. Ghostty registers `close-tab` with a
+string and does nothing at all when it arrives without one, logging
+`win.close-tab called without a parameter`; the string is a close mode, one
+of `this`, `other` or `right`, and the menu sends `this`. The menu a tab
+opens leaves closing out for the opposite reason, which the tab menu section
+above explains.
 
 The tab overview is not among them, because Ghostty does not publish an
 action for it, and it is not among Ghostty's 74 default keybinds either,

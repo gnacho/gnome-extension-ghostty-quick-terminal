@@ -17,8 +17,20 @@ import GLib from 'gi://GLib';
 // tested and takes no GNOME imports beyond the bus.
 const N_ = text => text;
 
+// Closing a tab takes a parameter, and without one Ghostty does nothing at
+// all: `src/apprt/gtk/class/window.zig` registers `close-tab` with a string
+// variant type and logs `win.close-tab called without a parameter` when it
+// arrives empty. The string is a `CloseTabMode`, one of `this`, `other` or
+// `right`, and `this` is what Ghostty's own menu passes.
+//
+// All three act on the tab that is selected, which is the right tab here:
+// this menu hangs off the panel and acts on the window as a whole. The menu
+// a tab opens is a different matter, and `lib/tabMenu.js` says why it leaves
+// closing out.
 export const WINDOW_ACTIONS = [
     {action: 'new-tab', label: N_('New Tab')},
+    {action: 'close-tab', target: 'this', label: N_('Close Tab')},
+    {action: 'prompt-tab-title', label: N_('Change Tab Title…')},
     {action: 'split-right', label: N_('Split Right')},
     {action: 'split-left', label: N_('Split Left')},
     {action: 'split-down', label: N_('Split Down')},
@@ -38,15 +50,22 @@ export function actionTarget(window) {
     return {name, path};
 }
 
+// The parameters an action is activated with: none for most of them, and one
+// string for the few that take one. Built here rather than at the call site
+// so the table above is the only place that decides.
+export function actionParameters(target) {
+    return target === undefined ? [] : [GLib.Variant.new_string(target)];
+}
+
 // Fire and forget: the reply says nothing a menu item can act on, and an
 // action Ghostty has dropped is a no-op rather than an error worth showing.
-export function activateWindowAction(window, action) {
-    const target = actionTarget(window);
-    if (!target)
+export function activateWindowAction(window, action, target) {
+    const where = actionTarget(window);
+    if (!where)
         return false;
     Gio.DBus.session.call(
-        target.name, target.path, 'org.gtk.Actions', 'Activate',
-        new GLib.Variant('(sava{sv})', [action, [], {}]),
+        where.name, where.path, 'org.gtk.Actions', 'Activate',
+        new GLib.Variant('(sava{sv})', [action, actionParameters(target), {}]),
         null, Gio.DBusCallFlags.NONE, -1, null, null);
     return true;
 }

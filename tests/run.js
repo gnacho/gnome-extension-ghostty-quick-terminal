@@ -15,7 +15,7 @@ import {appearanceConfig, chromeCss} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
 import {POPULAR, parseThemes, themeSections, themeValues} from '../src/lib/themes.js';
-import {WINDOW_ACTIONS, actionTarget} from '../src/lib/windowActions.js';
+import {WINDOW_ACTIONS, actionParameters, actionTarget} from '../src/lib/windowActions.js';
 import {TAB_MENU_SECTIONS, extendTabMenu, resourceOverlay} from '../src/lib/tabMenu.js';
 import {
     conflictMessage,
@@ -147,6 +147,19 @@ eq(actionTarget({get_gtk_unique_bus_name: () => ':1.42', get_gtk_window_object_p
     null, 'half an address is no address');
 eq(WINDOW_ACTIONS.every(a => /^[a-z-]+$/.test(a.action) && a.label.length > 0), true,
     'every menu entry names an action and itself');
+// Closing a tab is the one entry taking a parameter, and Ghostty does
+// nothing at all when it arrives without one.
+eq(WINDOW_ACTIONS.find(a => a.action === 'close-tab').target, 'this',
+    'closing a tab says which tabs, since Ghostty takes no default from us');
+const closeModes = WINDOW_ACTIONS.filter(a => a.target !== undefined);
+eq(closeModes.every(a => ['this', 'other', 'right'].includes(a.target)), true,
+    'a close mode is one Ghostty knows, the three of CloseTabMode');
+eq(actionParameters(undefined).length, 0,
+    'an action that takes nothing is activated with nothing');
+eq(actionParameters('this').length, 1, 'one that takes a string gets one parameter');
+eq(actionParameters('this')[0].get_type_string(), 's',
+    'and it goes as a string, which is the type the action was registered with');
+eq(actionParameters('this')[0].get_string()[0], 'this', 'carrying the mode asked for');
 eq(resolveMonitor('focused', {...screens, focused: -1}), 0, 'no focused window falls back to the config');
 eq(resolveMonitor('focused', {...screens, focused: 7}), 0, 'out of range index falls back to the config');
 eq(resolveMonitor('config', {...screens, primary: 9, pointer: 9}), 0, 'a broken config lands on the first monitor');

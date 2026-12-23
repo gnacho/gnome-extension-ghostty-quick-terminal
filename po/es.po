@@ -16,27 +16,27 @@ msgstr ""
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: src/lib/tabMenu.js:29 src/lib/windowActions.js:21
+#: src/lib/tabMenu.js:29 src/lib/windowActions.js:31
 msgid "New Tab"
 msgstr "Pestaña nueva"
 
-#: src/lib/tabMenu.js:32 src/lib/windowActions.js:22
+#: src/lib/tabMenu.js:32 src/lib/windowActions.js:34
 msgid "Split Right"
 msgstr "Dividir a la derecha"
 
-#: src/lib/tabMenu.js:33 src/lib/windowActions.js:23
+#: src/lib/tabMenu.js:33 src/lib/windowActions.js:35
 msgid "Split Left"
 msgstr "Dividir a la izquierda"
 
-#: src/lib/tabMenu.js:34 src/lib/windowActions.js:24
+#: src/lib/tabMenu.js:34 src/lib/windowActions.js:36
 msgid "Split Down"
 msgstr "Dividir abajo"
 
-#: src/lib/tabMenu.js:35 src/lib/windowActions.js:25
+#: src/lib/tabMenu.js:35 src/lib/windowActions.js:37
 msgid "Split Up"
 msgstr "Dividir arriba"
 
-#: src/lib/tabMenu.js:38 src/lib/windowActions.js:26
+#: src/lib/tabMenu.js:38 src/lib/windowActions.js:38
 msgid "Command Palette"
 msgstr "Paleta de comandos"
 
@@ -47,6 +47,14 @@ msgstr "Abrir la configuración"
 #: src/lib/tabMenu.js:40
 msgid "Reload Configuration"
 msgstr "Recargar la configuración"
+
+#: src/lib/windowActions.js:32
+msgid "Close Tab"
+msgstr "Cerrar pestaña"
+
+#: src/lib/windowActions.js:33
+msgid "Change Tab Title…"
+msgstr "Cambiar el título de la pestaña…"
 
 #: src/prefs.js:35
 msgid "Shortcuts"

@@ -29,9 +29,9 @@ class PanelIconButton extends PanelMenu.Button {
             style_class: 'system-status-icon',
         }));
 
-        this._actionItems = WINDOW_ACTIONS.map(({action, label}) => {
+        this._actionItems = WINDOW_ACTIONS.map(({action, label, target}) => {
             const item = new PopupMenu.PopupMenuItem(_(label));
-            item.connect('activate', () => onAction(action));
+            item.connect('activate', () => onAction(action, target));
             this.menu.addMenuItem(item);
             return item;
         });

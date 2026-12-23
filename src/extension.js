@@ -328,10 +328,10 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 onPreferences: () => this.openPreferences(),
                 // A split on a terminal nobody can see is a split nobody
                 // asked for, so the drop-down comes down with it.
-                onAction: action => {
+                onAction: (action, target) => {
                     if (!this._terminal.visible)
                         this._terminal.show();
-                    activateWindowAction(this._terminal.window, action);
+                    activateWindowAction(this._terminal.window, action, target);
                 },
             });
             Main.panel.addToStatusArea(this.uuid, this._panelIcon);
