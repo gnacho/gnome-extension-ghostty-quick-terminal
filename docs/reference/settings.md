@@ -20,10 +20,10 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `autohide` | `s` | `'config'` | Hide on focus loss: `config`, `on` or `off` |
 | `animation` | `i` | `-1` | Slide duration in milliseconds, 0 to 2000; `-1` takes it from the Ghostty config |
 | `monitor` | `s` | `'config'` | Monitor to drop on: `config`, `focused`, `primary`, `pointer`, or a connector name such as `DP-1` |
-| `size` | `i` | `40` | Percentage of the work area along the drop axis, 10 to 100 |
+| `size` | `i` | `80` | Percentage of the work area along the drop axis, 10 to 100 |
 | `span` | `i` | `100` | Percentage of the work area across the drop axis, 10 to 100; not used when centered |
 | `alignment` | `s` | `'center'` | Where a partial span sits on its edge: `start`, `center` or `end` |
-| `tab-bar` | `s` | `'config'` | Tab bar placement: `config`, `hidden`, `top` or `bottom` |
+| `tab-bar` | `s` | `'bottom'` | Tab bar placement: `config`, `hidden`, `top` or `bottom` |
 | `tab-bar-always` | `b` | `true` | Keeps the tab bar on screen with a single tab open |
 | `override-opacity` | `b` | `false` | Use `opacity` instead of the Ghostty config |
 | `opacity` | `d` | `0.95` | Background opacity, 0.1 to 1.0, when the override is on |
@@ -40,7 +40,7 @@ Schema id: `org.gnome.shell.extensions.ghostty-quick-terminal`.
 | `cursor-style` | `s` | `'config'` | Cursor shape: `config`, `block`, `bar`, `underline` or `block_hollow` |
 | `cursor-blink` | `s` | `'config'` | Cursor blink: `config`, `on` or `off` |
 | `confirm-close` | `s` | `'config'` | Confirm closing a tab or split: `config`, `on` or `off` |
-| `panel-icon` | `b` | `false` | Shows a top bar button that toggles the terminal |
+| `panel-icon` | `b` | `true` | Shows a top bar button that toggles the terminal |
 | `ghostty-command` | `s` | `'ghostty'` | Program launched for the terminal; it must run Ghostty directly or `exec` it. No row in the preferences |
 | `extra-args` | `as` | `[]` | Extra command line arguments for Ghostty |
 

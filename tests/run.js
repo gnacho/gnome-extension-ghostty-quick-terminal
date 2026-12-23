@@ -46,7 +46,7 @@ const wa = {x: 0, y: 32, width: 1280, height: 768};
 eq(clampFraction(40), 0.4, 'fraction from percent');
 eq(clampFraction(5), 0.1, 'fraction clamps low');
 eq(clampFraction(250), 1, 'fraction clamps high');
-eq(clampFraction('x'), 0.4, 'fraction falls back on garbage');
+eq(clampFraction('x'), 0.8, 'fraction falls back on garbage');
 
 eq(targetRect(wa, 'top', 0.4), {x: 0, y: 32, width: 1280, height: 307}, 'top rect');
 eq(targetRect(wa, 'bottom', 0.4), {x: 0, y: 493, width: 1280, height: 307}, 'bottom rect');

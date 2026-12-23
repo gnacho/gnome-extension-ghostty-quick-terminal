@@ -19,7 +19,7 @@
     </key>
     <key name="size" type="i">
       <range min="10" max="100"/>
-      <default>40</default>
+      <default>80</default>
       <summary>Size</summary>
       <description>Percentage of the work area the terminal takes along the axis it drops from. Height for top and bottom, width for left and right, both for center.</description>
     </key>
@@ -61,7 +61,7 @@
         <choice value="top"/>
         <choice value="bottom"/>
       </choices>
-      <default>'config'</default>
+      <default>'bottom'</default>
       <summary>Tab bar</summary>
       <description>Where Ghostty draws the tab bar of the quick terminal. Left and right are not offered because Ghostty does not have them. Hidden leaves the tabs reachable through the tab overview and the keyboard only.</description>
     </key>
@@ -203,7 +203,7 @@
       <description>Ghostty theme for the quick terminal only. Empty keeps the theme from the Ghostty config.</description>
     </key>
     <key name="panel-icon" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Panel icon</summary>
       <description>Shows a terminal button in the top bar that toggles the quick terminal.</description>
     </key>

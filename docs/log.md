@@ -444,3 +444,6 @@ elsewhere.
 - Documented that the preferences stay above the terminal while it is on
   screen. They cannot be made its transient, being opened by GNOME in a
   process of their own, so the shell restacks them instead.
+- Changed three defaults: the terminal opens at 80 percent, the tab bar sits
+  at the bottom instead of following the Ghostty config, and the panel icon
+  is on. The readme also still named the old tab overview shortcut.

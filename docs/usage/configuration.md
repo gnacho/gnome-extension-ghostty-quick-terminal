@@ -47,21 +47,21 @@ it, so a change can be watched as it is made even with autohide on.
 |---------|---------|--------|
 | Position | From the Ghostty config | Edge the terminal drops from. Same five values as `quick-terminal-position`, which is where the default comes from |
 | Monitor | From the Ghostty config | Which screen the terminal drops on. Beyond what `quick-terminal-screen` offers, it can follow the focused window or stay on one output picked by connector name |
-| Size | 40 percent | Height for top and bottom, width for left and right, both for center. Percentages are of the work area, the screen minus the top bar and anything else reserved, so a maximized terminal does not cover the top bar either. Dragging the open edge or resizing via the window manager updates it |
+| Size | 80 percent | Height for top and bottom, width for left and right, both for center. Percentages are of the work area, the screen minus the top bar and anything else reserved, so a maximized terminal does not cover the top bar either. Dragging the open edge or resizing via the window manager updates it |
 | Span | 100 percent | How much of the other axis the terminal covers: width for top and bottom, height for left and right. Full width across an ultrawide is a long way for the eyes to travel, and Ghostty has no setting of its own for this. A centered terminal is sized on both axes by Size, so Span does not apply to it |
 | Alignment | Center | Where a terminal narrower than the work area sits along its edge. Start is left for top and bottom, top for left and right. Resizing the window sideways updates Span, and Alignment then decides where the narrower window sits |
 | Maximize | Off | Fills the work area for as long as it is on, as a switch and as a shortcut of its own. Size and Span keep their values, so turning it off puts the terminal back where it was, and the three rows are greyed out while it is on. The resize shortcuts do nothing either and the drag handle on the open edge goes away, since there is nothing left to resize |
 | Hide when it loses focus | From the Ghostty config | Puts the terminal away as soon as another window takes the keyboard, overriding `quick-terminal-autohide` |
 | Confirm before closing | From the Ghostty config | Asks before closing a tab or split with something still running in it |
 | Animation duration | From the Ghostty config | Milliseconds to slide in and out. Zero drops it instantly and -1 takes `quick-terminal-animation-duration` from the Ghostty config |
-| Panel icon | off | Adds a terminal button to the top bar. The primary button toggles the drop-down, the secondary one opens Ghostty's own menu |
+| Panel icon | On | Adds a terminal button to the top bar. The primary button toggles the drop-down, the secondary one opens Ghostty's own menu |
 | Extra arguments | none | Appended to the Ghostty command line |
 
 ### Tabs
 
 | Setting | Default | Effect |
 |---------|---------|--------|
-| Tab bar | From the Ghostty config | Where Ghostty draws the tab bar: at the top, at the bottom, or hidden, which leaves the tabs reachable through the tab overview and the keyboard. Left and right are missing because Ghostty has none: `gtk-tabs-location` takes top, bottom and hidden only |
+| Tab bar | At the bottom | Where Ghostty draws the tab bar: at the top, at the bottom, or hidden, which leaves the tabs reachable through the tab overview and the keyboard. Left and right are missing because Ghostty has none: `gtk-tabs-location` takes top, bottom and hidden only |
 | Tab bar with a single tab | On | Keeps the bar on screen before there is anything to switch to. Off brings it in as soon as there are two tabs, which on a window with no title bar means the buttons for a new tab and for the overview are not there until something has already opened a second one. Greyed out only while the bar is hidden: where the bar sits and whether it shows are two different Ghostty settings |
 | Buttons in the tab bar | On | GTK keeps the new tab button, the View Open Tabs button and the main menu with the four splits inside the title bar, and a drop-down has no title bar, so the tab bar is drawn as the title bar instead and they come with it. Off leaves no button for any of them anywhere, and the pointer cannot reach a new tab, a split or the overview at all. The window controls share that box and come along |
 | Window controls in the tab bar | Off | Minimise and close, which GTK brings along once the bar stands in for the title bar. A drop-down cannot be minimised in any useful way and the key that opened it closes it again, so they are hidden by default. Greyed out while the bar carries no buttons |

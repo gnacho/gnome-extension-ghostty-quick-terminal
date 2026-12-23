@@ -7,6 +7,9 @@ export const HANDLE_THICKNESS = 8;
 // the size control in the preferences.
 export const SIZE_STEP = 5;
 
+// What the schema starts from, for the cases with nothing to compute from.
+const DEFAULT_SIZE = 80;
+
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
 }
@@ -14,7 +17,7 @@ function clamp(value, min, max) {
 function clampPercent(percent) {
     const n = Number(percent);
     if (!Number.isFinite(n))
-        return 40;
+        return DEFAULT_SIZE;
     return Math.min(100, Math.max(10, Math.round(n)));
 }
 
@@ -29,7 +32,7 @@ export function stepPercent(percent, delta) {
 export function clampFraction(percent) {
     const n = Number(percent);
     if (!Number.isFinite(n))
-        return 0.4;
+        return DEFAULT_SIZE / 100;
     return Math.min(100, Math.max(10, n)) / 100;
 }
 
@@ -148,7 +151,7 @@ export function handleRect(workArea, rect, position, thickness = HANDLE_THICKNES
 // Clamped size percentage (10..100) for stage pointer coordinates.
 export function sizePercentFromPointer(workArea, position, pointerX, pointerY) {
     if (workArea.width <= 0 || workArea.height <= 0)
-        return 40;
+        return DEFAULT_SIZE;
     let raw;
     switch (position) {
     case 'bottom':
@@ -173,7 +176,7 @@ export function sizePercentFromPointer(workArea, position, pointerX, pointerY) {
 // Clamped size percentage (10..100) for a window frame rectangle.
 export function sizePercentFromRect(workArea, rect, position) {
     if (workArea.width <= 0 || workArea.height <= 0)
-        return 40;
+        return DEFAULT_SIZE;
     const ratio = position === 'left' || position === 'right'
         ? rect.width / workArea.width
         : rect.height / workArea.height;

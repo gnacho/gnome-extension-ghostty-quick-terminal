@@ -127,10 +127,10 @@ import json, sys
 wins = [w for w in json.loads(sys.argv[1]) if w['app'] == 'is.abn.GhosttyQuickTerminal']
 assert len(wins) == 1, f'expected one quick terminal window, got {wins}'
 w = wins[0]
-# 1280x800 virtual monitor, 40 percent height, top position, below the panel
+# 1280x800 virtual monitor, 80 percent height by default, top position, below the panel
 assert w['rect'][0] == 0 and w['rect'][2] == 1280, w
 assert 0 < w['rect'][1] <= 40, w
-assert abs(w['rect'][3] - (800 - w['rect'][1]) * 0.4) <= 2, w
+assert abs(w['rect'][3] - (800 - w['rect'][1]) * 0.8) <= 2, w
 assert w['visible'] and w['above'] and w['sticky'] and w['skip'] and not w['minimized'], w
 assert w['focus'], w
 print('headless: window placed at', w['rect'])
@@ -141,6 +141,13 @@ visible=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/S
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
   --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/shown.png" >/dev/null
 step 'screenshot saved to build/headless/shown.png'
+
+[[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == present ]] \
+  || fail 'the panel icon is not there by default'
+# The steps below were measured on a shorter terminal, which leaves room to
+# grow it and to see what is behind it.
+ext_settings set size 40
+sleep 1
 
 ext_call Toggle >/dev/null
 sleep 2
@@ -464,7 +471,7 @@ ev 'global.display.emit("grab-op-end", global.get_window_actors().find(a=>a.meta
 sleep 0.5
 wm_size=$(ext_settings get size)
 [[ "$wm_size" == "50" ]] || fail "grab-op-end expected size 50, got $wm_size"
-ext_settings reset size
+ext_settings set size 40
 sleep 1
 reset_h=$(ev 'global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").meta_window.get_frame_rect().height')
 [[ $((reset_h - drag_h40)) -ge -2 && $((reset_h - drag_h40)) -le 2 ]] || fail "resetting size did not restore height: got $reset_h expected $drag_h40"
@@ -542,8 +549,9 @@ has=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell
 ext_settings reset extra-args
 step 'windowless process is replaced on toggle'
 
-# The panel icon is off by default, appears with the setting and toggles the
-# terminal when clicked.
+# The panel icon comes and goes with the setting and toggles the terminal
+# when clicked.
+ext_settings set panel-icon false
 ext_call Hide >/dev/null
 sleep 1
 [[ "$(ev "Main.panel.statusArea['$uuid'] ? 'present' : 'absent'")" == absent ]] \
@@ -591,7 +599,7 @@ step 'the panel icon toggles on the primary click, opens its menu on the seconda
 
 # Keyboard resize steps the size setting, and only while the terminal has
 # focus.
-ext_settings reset size
+ext_settings set size 40
 # Combinations the shell does not already own. <Super><Alt>Up and Down are
 # shift-overview-up and down out of the box: binding those gets the overview
 # as well, and the resize bindings are NORMAL mode only, so the next key goes
@@ -636,7 +644,7 @@ hidden_size=$(ext_settings get size)
 [[ "$hidden_size" == "35" ]] || fail "the shortcut resized a hidden terminal: $hidden_size"
 ext_settings reset size-inc
 ext_settings reset size-dec
-ext_settings reset size
+ext_settings set size 40
 step 'the resize shortcuts step the size only while focused'
 
 # The appearance is a config file of its own, written by the extension and
@@ -645,14 +653,13 @@ step 'the resize shortcuts step the size only while focused'
 # while the command line stays as it was started with.
 appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/appearance-$WAYLAND_DISPLAY.conf"
 [[ -f "$appearance_conf" ]] || fail "no appearance file at $appearance_conf"
-# Four lines out of the box, and all four for the same reason: a window
-# with no title bar has nowhere for GTK to put the new tab button, the open
-# tabs button or the menu with the splits, and Ghostty binds no key to the
-# overview either. They add ways in where there were none rather than
-# changing anything the Ghostty config had already decided, which is why
-# every other appearance key still defaults to silence.
+# The bar at the bottom is this extension's own choice of default. The other
+# four lines are there for one reason: a window with no title bar has nowhere
+# for GTK to put the new tab button, the open tabs button or the menu with
+# the splits, and Ghostty binds no key to the overview either. Every other
+# appearance key still defaults to silence.
 default_lines=$(grep -vE '^(#|$)' "$appearance_conf" | sort || true)
-wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' \
+wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' 'gtk-tabs-location = bottom' \
   "gtk-custom-css = ?${appearance_conf%.conf}.css" \
   'keybind = ctrl+shift+g=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
 [[ "$default_lines" == "$wanted" ]] \
@@ -968,7 +975,7 @@ ext_settings set maximize false
 sleep 2
 after=$(ev 'JSON.stringify((() => { const w = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal"); const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; })())')
 [[ "$after" == "$before" ]] || fail "the terminal did not go back: $before then $after"
-ext_settings reset size
+ext_settings set size 40
 ext_settings reset span
 step 'maximize fills the work area and goes back'
 
@@ -992,7 +999,7 @@ maxed, height, half = json.loads(sys.argv[1].lower())
 assert maxed is False, f'still maximized: {height}'
 assert abs(height - half) <= 2, f'height {height} is not half the work area {half}'
 PY2
-ext_settings reset size
+ext_settings set size 40
 sleep 2
 step 'a window maximized behind our back is taken back'
 
@@ -1086,7 +1093,7 @@ press_ctrl Down
   || fail "the shortcut was not handed back on hide: $(ext_settings get size)"
 ext_call Show >/dev/null
 sleep 3
-ext_settings reset size
+ext_settings set size 40
 step 'the resize shortcuts come and go with the terminal'
 
 # The position override has to beat what Ghostty's own config said, which in
