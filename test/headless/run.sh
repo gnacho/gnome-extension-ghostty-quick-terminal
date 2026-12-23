@@ -298,10 +298,20 @@ qt_windows='global.get_window_actors().map(a=>a.meta_window).filter(w=>w.get_gtk
 ext_call Show >/dev/null
 sleep 2
 terminal_id=$(ev "String(${qt_windows}[0].get_id())")
-ev 'global.__testKbd = global.stage.get_context().get_backend().get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.KEYBOARD_DEVICE); "kbd"' >/dev/null
-sleep 0.3
-ev '(() => { const C = imports.gi.Clutter, t = imports.gi.GLib.get_monotonic_time(); for (const k of [C.KEY_Control_L, C.KEY_Shift_L, C.KEY_n]) global.__testKbd.notify_keyval(t, k, C.KeyState.PRESSED); for (const k of [C.KEY_n, C.KEY_Shift_L, C.KEY_Control_L]) global.__testKbd.notify_keyval(t, k, C.KeyState.RELEASED); return "new window"; })()' >/dev/null
-sleep 3
+# This window used to arrive by pressing ctrl+shift+n, and the pinned config
+# unbinds that key: a second window of this process inherits the two lines
+# that take away its decoration, and the extension places only the first
+# window the process owns, so it would come up with nothing to grab it by
+# and no way to close it. The action behind the key is still published, and
+# asking the application for it is what the test wanted in the first place.
+app_addr=$(ev "JSON.stringify((() => { const w = ${qt_windows}[0]; return [w.get_gtk_unique_bus_name(), w.get_gtk_application_object_path()]; })())")
+read -r app_bus app_path <<<"$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); print(a[0] or "", a[1] or "")' "$app_addr")"
+[[ -n "$app_bus" && -n "$app_path" ]] \
+  || fail "the terminal does not say where its application actions are: $app_addr"
+gdbus call --session --dest "$app_bus" --object-path "$app_path" \
+  --method org.gtk.Actions.Activate 'new-window' '[]' '{}' >/dev/null \
+  || fail 'the new-window action was refused'
+sleep 4
 count=$(ev "$qt_windows.length")
 [[ "$count" == 2 ]] || fail "expected a second window of the terminal's process, got $count"
 ev 'Main.screenShield.lock(false); "locked"' >/dev/null
