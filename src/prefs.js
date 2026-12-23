@@ -10,6 +10,7 @@ import {ALIGNMENTS, POSITIONS} from './lib/geometry.js';
 import {desktopShortcutOwners, normalizeAccelerator} from './lib/desktopShortcuts.js';
 import {CURSOR_STYLES, TAB_BARS, TRISTATE, WINDOW_THEMES} from './lib/appearance.js';
 import {monitorLabel} from './lib/monitors.js';
+import {inhibitSystemShortcuts} from './lib/systemShortcuts.js';
 import {parseThemes, themeSections, themeValues} from './lib/themes.js';
 import {conflictMessage, findConflict, humanizeKey} from './lib/shortcutConflicts.js';
 
@@ -531,6 +532,14 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         });
         dialog.add_controller(controller);
         dialog.present(parent);
+
+        // The dialog is on screen by now, so it has a surface to ask with.
+        // Without this the combinations GNOME, another extension or this one
+        // already hold never arrive here, and setting one of them looks like
+        // a dialog that ignores the keyboard.
+        const restoreShortcuts = inhibitSystemShortcuts(dialog);
+        if (restoreShortcuts)
+            dialog.connect('closed', () => restoreShortcuts());
     }
 
     // Taking a combination the desktop already answers to is allowed, since
