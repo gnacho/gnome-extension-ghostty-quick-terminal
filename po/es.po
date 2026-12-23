@@ -16,11 +16,11 @@ msgstr ""
 msgid "Show"
 msgstr "Mostrar"
 
-#: src/lib/panelIcon.js:33 src/lib/tabMenu.js:73
+#: src/lib/panelIcon.js:42 src/lib/tabMenu.js:73
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: src/lib/panelIcon.js:37
+#: src/lib/panelIcon.js:46
 msgid "About Ghostty"
 msgstr "Acerca de Ghostty"
 

@@ -27,7 +27,16 @@ class PanelIconButton extends PanelMenu.Button {
         }));
 
         const show = new PopupMenu.PopupSwitchMenuItem(_('Show'), false);
-        show.connect('toggled', (_item, state) => onShow(state));
+        show.connect('toggled', (_item, state) => {
+            // Setting the switch when the menu opens says so here too, and
+            // showing a terminal that is already there takes the focus.
+            if (state === isVisible())
+                return;
+            // Closed first: showing the terminal from inside the click
+            // leaves the menu open on top of it, holding the keyboard.
+            this.menu.close();
+            onShow(state);
+        });
         this.menu.addMenuItem(show);
 
         const prefs = new PopupMenu.PopupMenuItem(_('Preferences'));

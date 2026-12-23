@@ -592,6 +592,23 @@ switched=$(ev "(() => { const i = Main.panel.statusArea['$uuid'].menu._getMenuIt
 [[ "$switched" == true ]] || fail 'the switch was off with the terminal on screen'
 sleep 2
 [[ "$(terminal_shown)" == "[false]" ]] || fail 'the switch did not hide the terminal'
+menu_open() { ev "String(Main.panel.statusArea['$uuid'].menu.isOpen)"; }
+[[ "$(menu_open)" == false ]] || fail 'the switch left the menu open after hiding the terminal'
+ev "Main.panel.statusArea['$uuid'].menu.open(); Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].toggle(); 'on'" >/dev/null
+sleep 2
+[[ "$(terminal_shown)" == "[true]" ]] || fail 'the switch did not show the terminal'
+[[ "$(menu_open)" == false ]] || fail 'the switch left the menu open on top of the terminal'
+# Opening the menu sets the switch, which must not count as flipping it: a
+# terminal that is on screen without the focus has to be left without it.
+ev "Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].setToggleState(false); 'off'" >/dev/null
+sleep 2
+[[ "$(terminal_shown)" == "[false]" ]] || fail 'the switch did not hide the terminal again'
+ext_call Show >/dev/null
+sleep 2
+ev "global.display.unset_input_focus(global.get_current_time()); Main.panel.statusArea['$uuid'].menu.open(); 'open'" >/dev/null
+sleep 1
+focused=$(ev 'String(global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").has_focus())')
+[[ "$focused" == false ]] || fail 'opening the panel menu gave the terminal the focus'
 ev "Main.panel.statusArea['$uuid'].menu.close(); 'closed'" >/dev/null
 ext_call Show >/dev/null
 sleep 2
