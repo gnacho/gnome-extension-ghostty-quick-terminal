@@ -715,6 +715,44 @@ for key in tab-bar tab-bar-always override-opacity opacity theme theme-dark \
 done
 step 'appearance reaches Ghostty as its own config file'
 
+# The tab menu is a replaced resource, which leaves its proof on the process:
+# the environment names the overlay and the file it names is the menu. Read
+# back from /proc rather than from the extension, so this is Ghostty's view
+# of it and not ours.
+overlay=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^G_RESOURCE_OVERLAYS=//p')
+[[ -n "$overlay" ]] || fail 'Ghostty was launched with no resource overlay'
+python3 - "$overlay" "$uuid" <<'PY_TABMENU' || fail "the tab menu overlay is not what it should be: $overlay"
+import re, sys
+resource, _, path = sys.argv[1].partition('=')
+assert re.fullmatch(r'/com/mitchellh/ghostty/ui/[\d.]+/window\.ui', resource), resource
+ui = open(path, encoding='utf-8').read()
+# The element itself, counted open to close, since Ghostty's own menus carry
+# the splits and the configuration and only this one is ours to judge.
+start = ui.index('<menu id="tab_context_menu">')
+depth = 0
+for tag in re.finditer(r'<(/?)menu[\s>]', ui[start:]):
+    depth += -1 if tag.group(1) else 1
+    if depth == 0:
+        menu = ui[start:start + tag.start()]
+        break
+else:
+    raise AssertionError('the tab menu is never closed')
+actions = re.findall(r'<attribute name="action">([^<]+)', menu)
+assert actions[0] == 'win.prompt-context-tab-title', actions
+assert actions[1:] == [
+    'win.new-tab', 'win.toggle-command-palette', 'app.new-window-command',
+], actions
+# The one item that is not an action Ghostty has: a window running the
+# command that opens these preferences.
+command = re.search(r'<attribute name="target" type="as">([^<]+)', menu)
+assert command, menu
+assert command.group(1) == f"['-e','gnome-extensions','prefs','{sys.argv[2]}']", command.group(1)
+assert 'translatable=' not in menu.replace(
+    '<attribute name="label" translatable="yes">Change Tab Title', '', 1), menu
+print('headless: the menu is Ghostty\u2019s item, a new tab, the palette and the preferences')
+PY_TABMENU
+step 'the tab menu is written into the process and carries the preferences command'
+
 # A monitor setting naming an output that is not connected falls back to the
 # Ghostty config instead of leaving the terminal unplaced.
 ext_settings set monitor DP-99
@@ -905,6 +943,21 @@ before=$(grep -c '^keybind' <<<"$stock")
 after=$(grep -c '^keybind' <<<"$unbound")
 [[ "$before" -gt 0 && $((before - after)) -eq 2 ]] \
   || fail "the pinned config changed $((before - after)) bindings of $before, wanted 2"
+# The Preferences item in the tab menu is a window running a command, and it
+# goes away when the command does. `wait-after-command` would keep it, with
+# no decoration and nothing that closes it, so the pinned file turns it off
+# where a user's own config cannot reach. Asked both ways, since a key
+# Ghostty had dropped would also answer nothing.
+probe=$(mktemp -d)
+mkdir -p "$probe/ghostty"
+printf 'wait-after-command = true\n' > "$probe/ghostty/config"
+grep -q '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)" \
+  || fail 'Ghostty no longer reports wait-after-command, so the check below proves nothing'
+printf 'wait-after-command = true\nconfig-file = %s\n' "$pinned" > "$probe/ghostty/config"
+kept=$(grep -c '^wait-after-command = true' <<<"$(XDG_CONFIG_HOME="$probe" ghostty +show-config)")
+rm -rf "$probe"
+[[ "$kept" -eq 0 ]] \
+  || fail 'the pinned config no longer turns wait-after-command off'
 step 'the pinned config hands the keys it cannot honour back to the terminal'
 
 # A partial span covers part of the edge, where the alignment decides which
