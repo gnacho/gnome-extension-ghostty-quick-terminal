@@ -77,12 +77,20 @@ release/check: ## Check that TAG matches version-name in metadata.json
 
 # Regenerates the template from the sources and merges it into every
 # catalogue, leaving new strings untranslated rather than guessed.
+#
+# The header xgettext writes is thrown away for the one the template already
+# carries, but it is asked for rather than omitted: told to omit it, xgettext
+# has no charset to write in and falls back to ASCII, which silently drops
+# every non-ASCII character out of the strings themselves. A msgid that lost
+# its apostrophe stops matching the source, and gettext then finds nothing to
+# translate and quietly answers in English.
 po: ## Update the translation template and catalogues from the sources
 	@xgettext --from-code=UTF-8 --language=JavaScript --keyword=_ --keyword=N_ \
 	  --package-name='Ghostty Quick Terminal' --copyright-holder='' \
 	  --msgid-bugs-address='https://github.com/abn/gnome-extension-ghostty-quick-terminal/issues' \
-	  --add-comments=Translators --sort-by-file --omit-header -o po/.body.pot \
+	  --add-comments=Translators --sort-by-file -o po/.full.pot \
 	  $(shell find src -name '*.js' | sort)
+	@sed '1,/^$$/d' po/.full.pot > po/.body.pot && rm -f po/.full.pot
 	@head -11 $(POT) > po/.head.pot
 	@cat po/.head.pot po/.body.pot > $(POT) && rm -f po/.head.pot po/.body.pot
 	@for po in $(PO); do msgmerge --quiet --update --backup=none $$po $(POT); done
