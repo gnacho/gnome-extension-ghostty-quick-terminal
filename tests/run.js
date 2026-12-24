@@ -1,4 +1,6 @@
 // Unit tests for the pure modules. Run with: gjs -m tests/run.js
+import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import System from 'system';
 import {
     clampFraction,
@@ -11,6 +13,12 @@ import {
     stepPercent,
     targetRect,
 } from '../src/lib/geometry.js';
+import {formatArgs, parseArgs} from '../src/lib/extraArgs.js';
+import {
+    KEYBIND_GROUPS, effectiveKeybinds, keybindLines, keyFromTrigger, normalizeTrigger, parseKeybinds,
+    triggerFromKey, validTrigger,
+} from '../src/lib/keybinds.js';
+import {runsItsOwnCommand, shellWrapper} from '../src/lib/shellWrapper.js';
 import {appearanceConfig, chromeCss} from '../src/lib/appearance.js';
 import {parseShowConfig, quickTerminalSettings, applyOverrides, DEFAULT_CONFIG} from '../src/lib/ghosttyConfig.js';
 import {monitorLabel, resolveMonitor} from '../src/lib/monitors.js';
@@ -268,7 +276,7 @@ const map = parseShowConfig(sample);
 eq(map.get('keybind'), ['ctrl+shift+t=new_tab', 'super+grave=toggle_quick_terminal'], 'repeated keys accumulate');
 eq(map.get('title'), [''], 'empty value parses');
 eq(map.has('# comment'), false, 'comments skipped');
-eq(quickTerminalSettings(map), {position: 'bottom', autohide: true, animationMs: 350, screen: 'pointer'}, 'quick terminal settings');
+eq(quickTerminalSettings(map), {position: 'bottom', autohide: true, animationMs: 350, screen: 'pointer', shell: ''}, 'quick terminal settings');
 eq(quickTerminalSettings(new Map()), DEFAULT_CONFIG, 'defaults when keys are absent');
 eq(quickTerminalSettings(parseShowConfig('quick-terminal-position = diagonal\nquick-terminal-animation-duration = -1')),
     DEFAULT_CONFIG, 'invalid values fall back');
@@ -487,6 +495,115 @@ eq(resourceOverlay('/com/x/window.ui', '/run/x.ui'), '/com/x/window.ui=/run/x.ui
 eq(resourceOverlay('/com/x/window.ui', '/run/a:b.ui'), null,
     'a path with a colon cannot be expressed, since GIO reads colons as a list');
 eq(resourceOverlay('', '/run/x.ui'), null, 'no resource, no overlay');
+
+// Keybinds inside the terminal.
+const LISTED = parseKeybinds([
+    'keybind = ctrl+==increase_font_size:1', 'keybind = ctrl++=increase_font_size:1',
+    'keybind = copy=copy_to_clipboard:mixed', 'keybind = ctrl+shift+c=copy_to_clipboard',
+    'keybind = ctrl+shift+t=new_tab', 'keybind = alt+digit_1=goto_tab:1', 'keybind = alt+1=goto_tab:1',
+    'keybind = super+ctrl+[=goto_split:previous', 'keybind = performable:ctrl+shift+v=paste_from_clipboard',
+    'keybind = ctrl+enter=toggle_fullscreen', 'keybind = ctrl+a>n=new_window', 'nonsense', '',
+].join('\n'));
+eq(LISTED.length, 11, 'every keybind Ghostty lists is read and nothing else');
+eq(LISTED[0], {trigger: 'ctrl+=', action: 'increase_font_size:1'}, 'the equals sign is a key too');
+eq(LISTED[1].trigger, 'ctrl++', 'and so is the plus sign');
+eq(LISTED[8].trigger, 'ctrl+shift+v', 'a prefix is not part of the combination');
+for (const trigger of ['ctrl+shift+t', 'ctrl++', 'ctrl+=', 'alt+1', 'f12', 'ctrl+ñ', 'shift+insert', 'ctrl+arrow_up'])
+    eq(validTrigger(trigger), true, `${trigger} can be a shortcut`);
+for (const trigger of ['', 'c', 'shift+a', 'ctrl', 'ctrl+', 'ctrl+foo', 'ctrl+a>b', 'ctrl+shift+g=quit',
+    'ctrl+a\nkeybind = x', 'hyper+a', 'ctrl+ctrl+a', 'enter', 'f25'])
+    eq(validTrigger(trigger), false, `${JSON.stringify(trigger)} is refused`);
+eq(normalizeTrigger('Super+Ctrl+digit_1'), 'ctrl+super+1', 'one spelling per combination');
+eq(triggerFromKey({name: 't', character: 't', mods: ['shift', 'ctrl']}), 'ctrl+shift+t', 'a letter');
+eq(triggerFromKey({name: 'Page_Up', mods: ['ctrl']}), 'ctrl+page_up', 'a named key');
+eq(triggerFromKey({name: 'F5', mods: []}), 'f5', 'a function key needs no modifier');
+eq(triggerFromKey({name: 'a', character: 'a', mods: []}), null, 'a letter alone is typing');
+eq(triggerFromKey({name: 'Control_L', mods: ['ctrl']}), null, 'a modifier alone is not one yet');
+for (const trigger of ['ctrl+shift+t', 'ctrl++', 'ctrl+page_up', 'f5', 'ctrl+numpad_add']) {
+    const {mods, name = '', character = ''} = keyFromTrigger(trigger);
+    eq(triggerFromKey({name, character, mods}), trigger, `${trigger} survives the way there and back`);
+}
+eq(keybindLines({}, LISTED), [], 'nothing chosen, nothing written');
+eq(keybindLines({new_tab: 'ctrl+shift+y'}, LISTED),
+    ['keybind = ctrl+shift+t=unbind', 'keybind = ctrl+shift+y=new_tab'], 'the new one replaces the old one');
+eq(keybindLines({new_tab: ''}, LISTED), ['keybind = ctrl+shift+t=unbind'], 'an action can be left with none');
+eq(keybindLines({new_tab: 'c'}, LISTED), [], 'half a combination changes nothing');
+eq(keybindLines({nothing_known: 'ctrl+y'}, LISTED), [], 'nor does an action that is not offered');
+eq(keybindLines({'copy_to_clipboard:mixed': 'ctrl+shift+y'}, LISTED),
+    ['keybind = ctrl+shift+c=unbind', 'keybind = ctrl+shift+y=copy_to_clipboard:mixed'],
+    'the copy key of a keyboard is left alone');
+eq(keybindLines({new_tab: 'alt+1'}, LISTED).filter(line => line.endsWith('unbind')).length, 3,
+    'both spellings of a taken combination are let go');
+eq(keybindLines({}, LISTED, 'ctrl+shift+g'), ['keybind = ctrl+shift+g=toggle_tab_overview'], 'the overview adds one');
+eq(keybindLines({}, LISTED, 'c'), [], 'and not while it is half typed');
+const swapped = effectiveKeybinds({new_tab: 'ctrl+shift+c'}, LISTED);
+eq(swapped.filter(bind => bind.action === 'copy_to_clipboard:mixed'), [], 'an action whose combination was taken has none');
+eq(swapped.filter(bind => bind.action === 'new_tab').map(bind => bind.trigger), ['ctrl+shift+c'], 'the taker has it');
+eq(swapped.some(bind => bind.trigger === 'ctrl+enter'), false, 'what the quick terminal unbinds is not shown');
+const offered = KEYBIND_GROUPS.flatMap(group => group.actions.map(({action}) => action));
+eq(new Set(offered).size, offered.length, 'no action is offered twice');
+
+// Extra arguments.
+for (const args of [[], ['--font-size=12'], ['--title=my terminal', '-e', 'sh', '-c', "echo 'a  b'"], ['']])
+    eq(parseArgs(formatArgs(args)), args, `${JSON.stringify(args)} survives being shown and applied`);
+eq(formatArgs(['--font-size=12', '--maximize']), '--font-size=12 --maximize', 'no quotes where none are needed');
+eq(parseArgs('--title="my terminal'), null, 'a quote left open is reported, not taken as no arguments');
+
+// The script in front of the shell.
+eq(shellWrapper('/usr/bin/fish').name, 'fish', 'the script is named after the shell');
+eq(shellWrapper('direct:/bin/zsh').script.endsWith('unset G_RESOURCE_OVERLAYS\nexec /bin/zsh "$@"\n'), true, 'it forgets the variable and becomes the shell');
+for (const command of ['', undefined, 'fish', '/bin/sh -c x', '/opt/my shell', '/bin/$(x)', '/bin/'])
+    eq(shellWrapper(command), null, `${command} is left as it is`);
+eq(runsItsOwnCommand(['--font-size=12', '-e', 'htop']), true, 'a command in the extra arguments stands');
+eq(runsItsOwnCommand(['--command=zsh']), true, 'however it is given');
+eq(runsItsOwnCommand(['--font-size=12']), false, 'other arguments are not one');
+eq(appearanceConfig({shellPath: '/run/x/fish'}).includes('\ncommand = direct:/run/x/fish\n'), true, 'the shell reaches the config');
+eq(appearanceConfig({shellPath: '/run/x y/fish'}).includes('command ='), false, 'a path with a space does not');
+
+const takenByShell = {label: 'X', accelerator: 'a', unreachable: true};
+eq(conflictMessage(takenByShell).includes('would not reach'), true, 'what the shell holds is said to be out of reach');
+
+// The config watcher, on a directory of its own.
+const configHome = GLib.dir_make_tmp('gqt-XXXXXX');
+GLib.setenv('XDG_CONFIG_HOME', configHome, true);
+const {ConfigWatcher, binaryStamp} = await import('../src/lib/ghostty.js');
+let noticed = 0;
+const watcher = new ConfigWatcher(() => noticed++);
+const sleep = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+    resolve();
+    return GLib.SOURCE_REMOVE;
+}));
+async function notices(change, name) {
+    noticed = 0;
+    change();
+    await sleep(1200);
+    eq(noticed > 0, true, name);
+}
+const at = (...parts) => GLib.build_filenamev([configHome, 'ghostty', ...parts]);
+const put = (path, text) => GLib.file_set_contents(path, text);
+await notices(() => GLib.mkdir(at(), 0o700), 'the config directory appearing is noticed');
+await notices(() => put(at('config'), 'a = 1'), 'so is a file in it');
+await notices(() => GLib.mkdir(at('config.d'), 0o700), 'and config.d appearing');
+await notices(() => put(at('config.d', 'x'), 'a = 1'), 'and a file in a config.d that came later');
+await notices(() => {
+    for (const path of [at('config.d', 'x'), at('config.d'), at('config'), at()])
+        Gio.File.new_for_path(path).delete(null);
+}, 'and the directory going');
+await notices(() => GLib.mkdir(at(), 0o700), 'and coming back');
+await notices(() => put(at('config'), 'a = 2'), 'and what is written in the new one');
+noticed = 0;
+put(GLib.build_filenamev([configHome, 'other']), 'x');
+await sleep(1200);
+eq(noticed, 0, 'what other programs keep next to it is not');
+watcher.destroy();
+
+const program = GLib.build_filenamev([configHome, 'program']);
+put(program, 'one');
+const before = binaryStamp(program);
+eq(binaryStamp(program), before, 'the same binary reads the same');
+put(program, 'two');
+eq(binaryStamp(program) === before, false, 'one put in its place does not');
+GLib.spawn_command_line_sync(`rm -r ${configHome}`);
 
 print(failures === 0 ? 'all tests passed' : `${failures} failure(s)`);
 System.exit(failures === 0 ? 0 : 1);

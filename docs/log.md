@@ -450,3 +450,7 @@ elsewhere.
 - Cut the panel menu down to a Show switch, Preferences and About Ghostty,
   and added closing the tab, copy and paste to the tab menu. Updated decision
   record 0012 with how a click selects the tab it lands on.
+- Added the keybinds Ghostty answers to, for tabs, splits and text, to the
+  Shortcuts page, and rewrote that part of the configuration page. Updated
+  decision record 0012 with the script that keeps the tab menu's variable from
+  the programs in the terminal.

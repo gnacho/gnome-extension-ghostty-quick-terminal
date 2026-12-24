@@ -464,6 +464,33 @@ sleep 1
 show_h=$(ev 'global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").meta_window.get_frame_rect().height')
 [[ $((show_h - drag_h60)) -ge -2 && $((show_h - drag_h60)) -le 2 ]] || fail "resized height did not persist across hide/show: got $show_h expected $drag_h60"
 
+# Half as wide and against the left, the edge has to stay that way while it is
+# dragged and not only once it is let go.
+ext_settings set span 50
+ext_settings set alignment start
+sleep 2
+frame_width() { ev 'String(global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").meta_window.get_frame_rect().width)'; }
+[[ "$(frame_width)" == 640 ]] || fail "half the span is not half the width: $(frame_width)"
+half_y=$(ev 'String((r => r.y + r.height)(global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").meta_window.get_frame_rect()))')
+ptr_to() { ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $1, $2); 'move'" >/dev/null; sleep 0.2; }
+ptr_to 300 "$((half_y - 10))"
+ptr_to 300 "$half_y"
+ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.PRESSED); 'press'" >/dev/null
+sleep 0.2
+ptr_to 300 "$((half_y - 30))"
+ptr_to 300 "$((half_y - 60))"
+sleep 1
+dragged_width=$(frame_width)
+ev 'global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.BUTTON_PRIMARY, imports.gi.Clutter.ButtonState.RELEASED); "release"' >/dev/null
+sleep 1
+[[ "$dragged_width" == 640 ]] || fail "dragging the edge changed the width to $dragged_width"
+[[ "$(ext_settings get size)" -lt 60 ]] || fail 'the drag at half the span did not move the edge'
+ext_settings reset span
+ext_settings reset alignment
+ext_settings set size 60
+sleep 1
+step 'dragging the edge keeps the span and the alignment'
+
 # Window manager resize finishes through grab-op-end and also persists size.
 ev "(() => { const w = global.get_window_actors().find(a=>a.meta_window.get_gtk_application_id()===\"is.abn.GhosttyQuickTerminal\").meta_window; const wa = Main.layoutManager.getWorkAreaForMonitor(w.get_monitor()); w.move_resize_frame(true, wa.x, wa.y, wa.width, $drag_h50); return 'resized'; })()" >/dev/null
 sleep 0.5
@@ -588,16 +615,35 @@ print('headless: the menu is the switch, the preferences and About Ghostty')
 PY_MENU
 [[ "$(terminal_shown)" == "[true]" ]] \
   || fail 'the secondary click hid the terminal instead of opening the menu'
-switched=$(ev "(() => { const i = Main.panel.statusArea['$uuid'].menu._getMenuItems()[0]; const on = i.state; i.toggle(); return String(on); })()")
+# Clicked with the pointer rather than activated from here: what a click does
+# to the menu around it is where this went wrong once.
+click_at() { # x y button
+  ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $1, $2); 'move'" >/dev/null
+  sleep 0.4
+  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.PRESSED); 'press'" >/dev/null
+  sleep 0.2
+  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.RELEASED); 'release'" >/dev/null
+  sleep 1.5
+}
+click_menu_item() { # position in the panel menu, which has to be open
+  local x y
+  read -r x y <<<"$(ev "(() => { const i = Main.panel.statusArea['$uuid'].menu._getMenuItems()[$1]; const [x, y] = i.get_transformed_position(); return [Math.round(x + 30), Math.round(y + i.height / 2)].join(' '); })()")"
+  click_at "$x" "$y" BUTTON_PRIMARY
+}
+switched=$(ev "String(Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].state)")
+click_menu_item 0
 [[ "$switched" == true ]] || fail 'the switch was off with the terminal on screen'
 sleep 2
 [[ "$(terminal_shown)" == "[false]" ]] || fail 'the switch did not hide the terminal'
 menu_open() { ev "String(Main.panel.statusArea['$uuid'].menu.isOpen)"; }
 [[ "$(menu_open)" == false ]] || fail 'the switch left the menu open after hiding the terminal'
-ev "Main.panel.statusArea['$uuid'].menu.open(); Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].toggle(); 'on'" >/dev/null
+click_at "$icon_x" "$icon_y" BUTTON_SECONDARY
+click_menu_item 0
 sleep 2
 [[ "$(terminal_shown)" == "[true]" ]] || fail 'the switch did not show the terminal'
 [[ "$(menu_open)" == false ]] || fail 'the switch left the menu open on top of the terminal'
+[[ "$(ev 'String(global.display.focus_window?.get_gtk_application_id())')" == is.abn.GhosttyQuickTerminal ]] \
+  || fail 'showing the terminal from the menu left it without the keyboard'
 # Opening the menu sets the switch, which must not count as flipping it: a
 # terminal that is on screen without the focus has to be left without it.
 ev "Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].setToggleState(false); 'off'" >/dev/null
@@ -680,7 +726,9 @@ appearance_conf="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ghostty-quick-terminal/a
 # for GTK to put the new tab button, the open tabs button or the menu with
 # the splits, and Ghostty binds no key to the overview either. Every other
 # appearance key still defaults to silence.
-default_lines=$(grep -vE '^(#|$)' "$appearance_conf" | sort || true)
+# The shell is there too, behind the script that keeps the tab menu's
+# variable from it, and is checked on its own further down.
+default_lines=$(grep -vE '^(#|$|command = direct:)' "$appearance_conf" | sort || true)
 wanted=$(printf '%s\n' 'gtk-titlebar-style = tabs' 'gtk-tabs-location = bottom' \
   "gtk-custom-css = ?${appearance_conf%.conf}.css" \
   'keybind = ctrl+shift+g=toggle_tab_overview' 'window-show-tab-bar = always' | sort)
@@ -1099,14 +1147,6 @@ tab_ttys() {
     tab_ttys "$child"
   done
 }
-click_at() { # x y button
-  ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $1, $2); 'move'" >/dev/null
-  sleep 0.4
-  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.PRESSED); 'press'" >/dev/null
-  sleep 0.2
-  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.RELEASED); 'release'" >/dev/null
-  sleep 1.5
-}
 ext_call Show >/dev/null
 ext_settings set size 80
 sleep 2
@@ -1136,9 +1176,68 @@ ext_settings set size 40
 sleep 1
 step 'the tab menu acts on the tab that was clicked'
 
+# A combination chosen in the preferences replaces the one Ghostty had, on the
+# terminal that is already open, and resetting it brings that one back.
+press_keys() {
+  local k
+  for k in "$@"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.PRESSED); 'down'" >/dev/null
+  done
+  for k in "$@"; do
+    ev "global.__testKbd.notify_keyval(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.KEY_$k, imports.gi.Clutter.KeyState.RELEASED); 'up'" >/dev/null
+  done
+  sleep 2
+}
+tab_count() { tab_ttys "$tabs_pid" | sort -u | wc -l; }
+ev "global.stage.set_key_focus(null); 'keys to the window'" >/dev/null
+ext_call Show >/dev/null
+[[ "$(tab_count)" == 1 ]] || fail "expected one tab before the keybinds, got $(tab_count)"
+ext_settings set keybinds "{'new_tab': 'ctrl+shift+y'}"
+sleep 2
+press_keys Control_L Shift_L y
+[[ "$(tab_count)" == 2 ]] || fail 'the chosen combination did not open a tab'
+press_keys Control_L Shift_L t
+[[ "$(tab_count)" == 2 ]] || fail 'the combination it replaced still opens a tab'
+ext_settings reset keybinds
+sleep 2
+press_keys Control_L Shift_L t
+[[ "$(tab_count)" == 3 ]] || fail 'resetting the keybind did not bring the old one back'
+step 'a keybind from the preferences replaces the one Ghostty had'
+
+# The variable behind the tab menu is for Ghostty and nobody after it.
+has_overlay() { tr '\0' '\n' < "/proc/$1/environ" | grep -c '^G_RESOURCE_OVERLAYS=' || true; }
+descendants() { local c; for c in $(pgrep -P "$1" || true); do echo "$c"; descendants "$c"; done; }
+[[ "$(has_overlay "$tabs_pid")" == 1 ]] || fail 'Ghostty was launched without the tab menu'
+for child in $(descendants "$tabs_pid"); do
+  [[ "$(has_overlay "$child")" == 0 ]] \
+    || fail "the tab menu variable reached $(tr '\0' ' ' < "/proc/$child/cmdline")"
+done
+step 'the tab menu variable does not reach the programs in the terminal'
+
+# Another program under the same path, which is what an update is. The first
+# is a script with no interface file inside, so there is no menu to add, and
+# the real one put in its place has to be read again.
+mkdir -p "$sandbox/bin"
+printf '#!/bin/sh\nexec %s "$@"\n' "$(command -v ghostty)" > "$sandbox/bin/ghostty"
+chmod +x "$sandbox/bin/ghostty"
+relaunch() {
+  kill "$(ev 'String(global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid())')"
+  sleep 2
+  ext_call Show >/dev/null
+  sleep 5
+  ev 'String(global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid())'
+}
+ext_settings set ghostty-command "$sandbox/bin/ghostty"
+[[ "$(has_overlay "$(relaunch)")" == 0 ]] || fail 'a program with no interface file got the menu of another'
+cp --remove-destination "$(realpath "$(command -v ghostty)")" "$sandbox/bin/ghostty"
+[[ "$(has_overlay "$(relaunch)")" == 1 ]] || fail 'the Ghostty that took its place was not read again'
+ext_settings reset ghostty-command
+relaunch >/dev/null
+step 'an updated Ghostty has its interface file read again'
+
 # The resize shortcuts are bound by default, which only works because they
-# are registered while the terminal is on screen and handed back when it
-# hides. Measured through the size, which is the only thing the keystroke
+# are registered while the terminal has the focus and handed back when it
+# loses it. Measured through the size, which is the only thing the keystroke
 # can change.
 ext_call Hide >/dev/null
 sleep 2
@@ -1164,7 +1263,42 @@ press_ctrl Down
 ext_call Show >/dev/null
 sleep 3
 ext_settings set size 40
-step 'the resize shortcuts come and go with the terminal'
+# On screen but without the keyboard, the arrows are for whoever has it. The
+# config written earlier hides the terminal then, so that is off for a moment.
+ext_settings set autohide off
+cat > "$sandbox/keys.js" <<'JS_KEYS'
+import Gtk from 'gi://Gtk?version=4.0';
+
+const app = new Gtk.Application({application_id: 'org.test.Keys'});
+app.connect('activate', () => {
+    const window = new Gtk.ApplicationWindow({application: app, title: 'keys'});
+    const keys = new Gtk.EventControllerKey();
+    keys.connect('key-pressed', (_keys, keyval, _code, state) => {
+        print(Gtk.accelerator_name(keyval, state & Gtk.accelerator_get_default_mod_mask()));
+        return true;
+    });
+    window.add_controller(keys);
+    window.present();
+});
+app.run([]);
+JS_KEYS
+gjs -m "$sandbox/keys.js" > "$sandbox/keys.txt" 2>/dev/null &
+keys_pid=$!
+sleep 3
+ev "global.stage.set_key_focus(null); global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_title()==='keys').activate(global.get_current_time()); 'activated'" >/dev/null
+sleep 1
+[[ "$(terminal_shown)" == "[true]" ]] || fail 'the terminal left the screen before the keys were pressed'
+press_ctrl Down
+grep -qx '<Control>Down' "$sandbox/keys.txt" \
+  || fail "the focused window never got Ctrl+Down: $(tr '\n' ' ' < "$sandbox/keys.txt")"
+[[ "$(ext_settings get size)" == "40" ]] || fail 'the shortcut resized a terminal without the focus'
+kill $keys_pid
+sleep 1
+ext_call Show >/dev/null
+sleep 2
+ext_settings reset autohide
+sleep 1
+step 'the resize shortcuts come and go with the focus'
 
 # The position override has to beat what Ghostty's own config said, which in
 # this sandbox is the default top.

@@ -107,8 +107,8 @@ terminal that is already open.
 Reading the resource needs GLib's `gresource`, which ships in glib's
 development package and is not everywhere. Nothing here is worth making that
 a dependency, so without it the extension passes no overlay and the menu
-stays as Ghostty ships it. This is checked once per enable and the answer is
-kept, so the cost is one subprocess on the first launch, where a process is
+stays as Ghostty ships it. This is checked once per installed binary and the
+answer is kept until an update replaces it, so the cost is one subprocess on the first launch, where a process is
 about to be spawned anyway.
 
 The items carry labels already translated, with no `translatable` attribute
@@ -117,6 +117,16 @@ catalogue, which has none of the extension's strings.
 
 A Ghostty that rearranges `window.ui` does not break the window; it stops the
 items appearing, which is the failure this is designed to have.
+
+The variable is inherited by whatever Ghostty starts. A regular Ghostty opened
+from the terminal would get the menu too, and `gjs` prints a line about the
+overlay. Ghostty's `env` setting does not take away a variable Ghostty was
+started with: measured, it is still there. So `command` in the generated config
+names a script that unsets it and becomes the shell Ghostty reports. The script
+has the name of that shell, because the name is what Ghostty goes by to set up
+its shell integration. A `command` with arguments, or one in the extra
+arguments, is left as it is, and there the variable is still inherited. The same
+goes for a runtime directory mounted without permission to run anything.
 
 ## Verification
 

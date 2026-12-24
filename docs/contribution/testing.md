@@ -57,12 +57,16 @@ behind the extension's back and checks it is taken back, drives the maximize
 shortcut, presses the default toggle shortcut to see the terminal come and
 go, clicks the panel icon with both buttons to see the primary one
 toggles the terminal and the secondary opens the menu with its items,
-flips the switch in it,
+clicks the switch in it,
 asks the window where its actions are and calls `org.gtk.Actions`
 there to see the ones the menus offer are published, closes a tab from its
-own menu with another one selected to see the clicked one go, presses the
+own menu with another one selected to see the clicked one go, changes a keybind
+and presses both the new and the old combination, looks for the tab menu's
+environment variable in the processes of the terminal, puts another Ghostty in
+the place of the first to see it read again, presses the
 resize shortcuts bound by default with the terminal hidden, shown and
-hidden again to see they are only registered while it is on screen,
+hidden again, and with another window focused, to see they are only registered
+while it has the focus,
 overrides the position and checks it beats the Ghostty config and gives it
 back, checks the Spanish catalogue survived packing, opens the preferences in
 their own process to catch an import or widget API that is not there, checks

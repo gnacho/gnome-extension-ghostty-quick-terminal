@@ -72,10 +72,11 @@ function unpatchWorkspaceAnimation() {
 }
 
 export class QuickTerminal {
-    constructor({settings, launch, onVisibility = null, isCompanion = () => false}) {
+    constructor({settings, launch, onVisibility = null, onFocus = null, isCompanion = () => false}) {
         this._settings = settings;
         this._launch = launch;
         this._onVisibility = onVisibility;
+        this._onFocus = onFocus;
         this._isCompanion = isCompanion;
         this._config = DEFAULT_CONFIG;
         this._client = null;
@@ -118,9 +119,6 @@ export class QuickTerminal {
     }
 
     // One place for the state so a change of visibility can be announced.
-    // The shortcuts that only exist while the terminal is on screen hang off
-    // this: a global combination for a window nobody can see would be taken
-    // away from every other application.
     _setState(state) {
         if (this._state === state)
             return;
@@ -128,10 +126,17 @@ export class QuickTerminal {
         this._state = state;
         if (this.visible !== was)
             this._onVisibility?.(this.visible);
+        this._onFocus?.(this.focused);
     }
 
     get visible() {
         return this._state === 'visible' || this._state === 'showing';
+    }
+
+    // On screen and the window the keyboard goes to.
+    get focused() {
+        return this.visible && this._window !== null &&
+            global.display.focus_window === this._window;
     }
 
     get autohide() {
@@ -550,6 +555,14 @@ export class QuickTerminal {
         };
     }
 
+    // `percent` stands in for the size setting while the edge is dragged.
+    _sizedRect(workArea, percent = this._settings.get_int('size')) {
+        return targetRect(workArea, this._config.position,
+            clampFraction(percent),
+            clampFraction(this._settings.get_int('span')),
+            this._settings.get_string('alignment'));
+    }
+
     _computeTarget(monitor = this._monitorIndex()) {
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         // Maximized is a state of its own rather than a size of 100: the
@@ -557,10 +570,7 @@ export class QuickTerminal {
         // terminal back without anything having to remember them.
         if (this._settings.get_boolean('maximize'))
             return targetRect(workArea, this._config.position, 1, 1);
-        return targetRect(workArea, this._config.position,
-            clampFraction(this._settings.get_int('size')),
-            clampFraction(this._settings.get_int('span')),
-            this._settings.get_string('alignment'));
+        return this._sizedRect(workArea);
     }
 
     _place() {
@@ -650,7 +660,7 @@ export class QuickTerminal {
         const monitor = this._window.get_monitor();
         const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor);
         const percent = sizePercentFromPointer(workArea, this._config.position, pointerX, pointerY);
-        const rect = targetRect(workArea, this._config.position, clampFraction(percent));
+        const rect = this._sizedRect(workArea, percent);
         if (this._target && sameRect(rect, this._target))
             return;
         this._disarmFixup();
@@ -711,6 +721,7 @@ export class QuickTerminal {
 
     _onFocusChanged() {
         this._cancelFocusCheck();
+        this._onFocus?.(this.focused);
         if (this._state === 'hidden') {
             if (global.display.focus_window === this._window)
                 this._restoreFocus();

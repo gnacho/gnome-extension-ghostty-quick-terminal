@@ -51,7 +51,10 @@ export function findConflict(accelerator, entries, normalize = value => value) {
 export function conflictMessage(conflict, translate = text => text) {
     if (!conflict)
         return '';
-    const sentence = translate(
+    // The shell hears a combination before any window does, so one it holds
+    // cannot be taken over from inside the terminal.
+    const sentence = conflict.unreachable ? translate(
+        '%s already uses this combination and gets it first, so it would not reach the terminal.') : translate(
         '%s already uses this combination. Setting it here takes it over, and that action stops working.');
     return sentence.replace('%s', conflict.label);
 }

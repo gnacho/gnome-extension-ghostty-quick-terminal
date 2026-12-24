@@ -50,8 +50,10 @@ not. Preferences bring them back.
 
 `Ctrl+Shift+G` opens Ghostty's tab overview. Ghostty leaves the overview
 unbound and draws its button in a title bar this window has not, so the
-extension adds the keybind to the config only the quick terminal reads. The
-combination is a preference, and emptying it writes nothing at all.
+extension adds the keybind to the config only the quick terminal reads. That
+combination is a preference, like the ones for tabs, splits, copy and paste:
+the Shortcuts page shows what your Ghostty config gives each of them and lets
+you press another for the quick terminal alone.
 
 ## Configure
 

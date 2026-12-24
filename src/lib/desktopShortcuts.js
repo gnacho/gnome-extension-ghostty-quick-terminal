@@ -41,7 +41,7 @@ function schemaOwners(source, id) {
     return owners;
 }
 
-function customOwners(source) {
+function customOwners(source, _) {
     const schema = source.lookup(MEDIA_KEYS_SCHEMA, true);
     if (!schema)
         return [];
@@ -51,7 +51,7 @@ function customOwners(source) {
         const custom = new Gio.Settings({schema_id: CUSTOM_KEYBINDING_SCHEMA, path});
         const name = custom.get_string('name');
         owners.push({
-            label: name === '' ? 'A custom shortcut' : `“${name}”`,
+            label: name === '' ? _('A custom shortcut') : `“${name}”`,
             accelerators: [custom.get_string('binding')],
         });
     }
@@ -61,13 +61,13 @@ function customOwners(source) {
 // Every desktop action bound to a combination right now: the GNOME schemas
 // first, then the custom shortcuts added in the settings panel. A schema
 // that this GNOME does not ship is skipped rather than throwing.
-export function desktopShortcutOwners() {
+export function desktopShortcutOwners(_ = text => text) {
     const source = Gio.SettingsSchemaSource.get_default();
     if (!source)
         return [];
     const owners = [];
     for (const id of KEYBINDING_SCHEMAS)
         owners.push(...schemaOwners(source, id));
-    owners.push(...customOwners(source));
+    owners.push(...customOwners(source, _));
     return owners;
 }
