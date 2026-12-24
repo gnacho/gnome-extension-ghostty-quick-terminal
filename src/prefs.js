@@ -279,7 +279,7 @@ export default class GhosttyQuickTerminalPreferences extends ExtensionPreference
         const tabMenu = new Adw.SwitchRow({
             title: _('Window actions on the tab menu'),
             subtitle: _('Takes effect the next time the terminal starts'),
-            tooltip_text: _('A secondary click on a tab offers one item, Change Tab Title. This adds a new tab, the command palette and these preferences to it. Ghostty draws that menu itself, so the extension replaces the interface file the window is built from, which needs GLib’s gresource tool: without it the menu stays as Ghostty ships it.'),
+            tooltip_text: _('A secondary click on a tab offers one item, Change Tab Title. This adds a new tab, closing the tab, copy, paste, the command palette and these preferences to it. Ghostty draws that menu itself, so the extension replaces the interface file the window is built from, which needs GLib’s gresource tool: without it the menu stays as Ghostty ships it.'),
         });
         settings.bind('tab-menu', tabMenu, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(tabMenu);

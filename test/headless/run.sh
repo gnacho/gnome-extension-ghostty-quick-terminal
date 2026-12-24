@@ -583,13 +583,35 @@ python3 - "$menu" <<'PY_MENU' || fail "the secondary click did not open the menu
 import json, sys
 is_open, labels = json.loads(sys.argv[1])
 assert is_open, 'the menu stayed closed'
-for label in ('New Tab', 'Split Right', 'Command Palette', 'Preferences'):
-    assert label in labels, (label, labels)
-print('headless: the menu carries the window actions')
+assert labels == ['Show', 'Preferences', 'About Ghostty'], labels
+print('headless: the menu is the switch, the preferences and About Ghostty')
 PY_MENU
 [[ "$(terminal_shown)" == "[true]" ]] \
   || fail 'the secondary click hid the terminal instead of opening the menu'
+switched=$(ev "(() => { const i = Main.panel.statusArea['$uuid'].menu._getMenuItems()[0]; const on = i.state; i.toggle(); return String(on); })()")
+[[ "$switched" == true ]] || fail 'the switch was off with the terminal on screen'
+sleep 2
+[[ "$(terminal_shown)" == "[false]" ]] || fail 'the switch did not hide the terminal'
+menu_open() { ev "String(Main.panel.statusArea['$uuid'].menu.isOpen)"; }
+[[ "$(menu_open)" == false ]] || fail 'the switch left the menu open after hiding the terminal'
+ev "Main.panel.statusArea['$uuid'].menu.open(); Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].toggle(); 'on'" >/dev/null
+sleep 2
+[[ "$(terminal_shown)" == "[true]" ]] || fail 'the switch did not show the terminal'
+[[ "$(menu_open)" == false ]] || fail 'the switch left the menu open on top of the terminal'
+# Opening the menu sets the switch, which must not count as flipping it: a
+# terminal that is on screen without the focus has to be left without it.
+ev "Main.panel.statusArea['$uuid'].menu._getMenuItems()[0].setToggleState(false); 'off'" >/dev/null
+sleep 2
+[[ "$(terminal_shown)" == "[false]" ]] || fail 'the switch did not hide the terminal again'
+ext_call Show >/dev/null
+sleep 2
+ev "global.display.unset_input_focus(global.get_current_time()); Main.panel.statusArea['$uuid'].menu.open(); 'open'" >/dev/null
+sleep 1
+focused=$(ev 'String(global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").has_focus())')
+[[ "$focused" == false ]] || fail 'opening the panel menu gave the terminal the focus'
 ev "Main.panel.statusArea['$uuid'].menu.close(); 'closed'" >/dev/null
+ext_call Show >/dev/null
+sleep 2
 sleep 1
 ext_settings set panel-icon false
 sleep 1
@@ -926,7 +948,8 @@ else:
 actions = re.findall(r'<attribute name="action">([^<]+)', menu)
 assert actions[0] == 'win.prompt-context-tab-title', actions
 assert actions[1:] == [
-    'win.new-tab', 'win.toggle-command-palette', 'app.new-window-command',
+    'win.new-tab', 'win.close-tab', 'win.copy', 'win.paste',
+    'win.toggle-command-palette', 'app.new-window-command',
 ], actions
 # The one item that is not an action Ghostty has: a window running the
 # command that opens these preferences.
@@ -935,7 +958,7 @@ assert command, menu
 assert command.group(1) == f"['-e','gnome-extensions','prefs','{sys.argv[2]}']", command.group(1)
 assert 'translatable=' not in menu.replace(
     '<attribute name="label" translatable="yes">Change Tab Title', '', 1), menu
-print('headless: the menu is Ghostty\u2019s item, a new tab, the palette and the preferences')
+print('headless: the menu is Ghostty\u2019s item, the tab and clipboard ones, the palette and the preferences')
 PY_TABMENU
 step 'the tab menu is written into the process and carries the preferences command'
 
@@ -1059,12 +1082,59 @@ actions=$(gdbus call --session --dest "$bus_name" --object-path "$obj_path"   --
 python3 - "$actions" <<'PY_ACTIONS' || fail "the window is missing menu actions: $actions"
 import ast, sys
 published = set(ast.literal_eval(sys.argv[1].strip())[0])
-wanted = {'new-tab', 'split-right', 'split-left', 'split-down', 'split-up',
+wanted = {'new-tab', 'close-tab', 'copy', 'paste', 'about',
           'toggle-command-palette'}
 assert wanted <= published, sorted(wanted - published)
 print('headless: every menu action is published by the window')
 PY_ACTIONS
-step 'the window says where its actions are and has the ones the menu offers'
+step 'the window says where its actions are and has the ones the menus offer'
+
+# Close Tab acts on the selected tab, so the clicked one has to become it
+# first. Three tabs, the last one selected, and Close Tab picked from the menu
+# of the first: the terminal that goes away says which tab was closed.
+tab_ttys() {
+  local child
+  for child in $(pgrep -P "$1" || true); do
+    readlink "/proc/$child/fd/0" 2>/dev/null | grep '^/dev/pts/' || true
+    tab_ttys "$child"
+  done
+}
+click_at() { # x y button
+  ev "global.__testPtr.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), $1, $2); 'move'" >/dev/null
+  sleep 0.4
+  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.PRESSED); 'press'" >/dev/null
+  sleep 0.2
+  ev "global.__testPtr.notify_button(imports.gi.GLib.get_monotonic_time(), imports.gi.Clutter.$3, imports.gi.Clutter.ButtonState.RELEASED); 'release'" >/dev/null
+  sleep 1.5
+}
+ext_call Show >/dev/null
+ext_settings set size 80
+sleep 2
+tabs_pid=$(ev 'String(global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_pid())')
+first_tty=$(tab_ttys "$tabs_pid" | sort -u)
+[[ "$(wc -l <<<"$first_tty")" == 1 && -n "$first_tty" ]] || fail "expected one tab to start from, got: $first_tty"
+for _ in 1 2; do
+  gdbus call --session --dest "$bus_name" --object-path "$obj_path" \
+    --method org.gtk.Actions.Activate 'new-tab' '[]' '{}' >/dev/null
+  sleep 2
+done
+[[ "$(tab_ttys "$tabs_pid" | sort -u | wc -l)" == 3 ]] || fail 'the new tabs did not open'
+bar_y=$(ev 'String((() => { const r = global.get_window_actors().map(a=>a.meta_window).find(w=>w.get_gtk_application_id()==="is.abn.GhosttyQuickTerminal").get_frame_rect(); return r.y + r.height - 22; })())')
+click_at 250 "$bar_y" BUTTON_SECONDARY
+gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+  --method org.gnome.Shell.Screenshot.Screenshot false false "$sandbox/tab-menu.png" >/dev/null
+# The menu opens upwards from the pointer, and Close Tab is its third item.
+click_at 320 $((bar_y - 189)) BUTTON_PRIMARY
+sleep 1
+left=$(tab_ttys "$tabs_pid" | sort -u)
+[[ "$(wc -l <<<"$left")" == 2 ]] || fail "Close Tab did not close one tab (see build/headless/tab-menu.png): $left"
+! grep -qx "$first_tty" <<<"$left" || fail 'Close Tab closed a tab other than the one clicked'
+gdbus call --session --dest "$bus_name" --object-path "$obj_path" \
+  --method org.gtk.Actions.Activate 'close-tab' "[<'other'>]" '{}' >/dev/null
+sleep 1
+ext_settings set size 40
+sleep 1
+step 'the tab menu acts on the tab that was clicked'
 
 # The resize shortcuts are bound by default, which only works because they
 # are registered while the terminal is on screen and handed back when it

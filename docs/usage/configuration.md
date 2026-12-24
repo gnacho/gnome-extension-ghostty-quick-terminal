@@ -66,7 +66,7 @@ it, so a change can be watched as it is made even with autohide on.
 | Buttons in the tab bar | On | GTK keeps the new tab button, the View Open Tabs button and the main menu with the four splits inside the title bar, and a drop-down has no title bar, so the tab bar is drawn as the title bar instead and they come with it. Off leaves no button for any of them anywhere, and the pointer cannot reach a new tab, a split or the overview at all. The window controls share that box and come along |
 | Window controls in the tab bar | Off | Minimise and close, which GTK brings along once the bar stands in for the title bar. A drop-down cannot be minimised in any useful way and the key that opened it closes it again, so they are hidden by default. Greyed out while the bar carries no buttons |
 | Main menu button in the tab bar | Off | Ghostty's main menu button. Everything in that menu is also in the one a right click on the terminal itself opens, the four splits and the Ghostty config included, so it is hidden by default. The new tab button keeps its own dropdown for the splits either way. Greyed out while the bar carries no buttons |
-| Window actions on the tab menu | On | A secondary click on a tab offers one item, `Change Tab Title`. This adds a new tab, the command palette and these preferences to it, which on a drop-down puts them where the pointer already is. Ghostty draws that menu in its own process, so the extension reads the interface file the window is built from out of the installed Ghostty, inserts the items and launches it with the result: that needs GLib's `gresource`, and without it the menu stays as Ghostty ships it. Takes effect the next time the terminal starts, since a replaced resource is read once, when the process starts. The splits are left out because the button beside the new tab one already opens all four, and closing a tab because Ghostty publishes no action that would act on the tab that was clicked rather than the one that is selected |
+| Window actions on the tab menu | On | A secondary click on a tab offers one item, `Change Tab Title`. This adds a new tab, closing the tab, copy, paste, the command palette and these preferences to it, which on a drop-down puts them where the pointer already is. The click selects the tab it lands on, since that is the one closing, copying and pasting act on. Ghostty draws that menu in its own process, so the extension reads the interface file the window is built from out of the installed Ghostty, inserts the items and launches it with the result: that needs GLib's `gresource`, and without it the menu stays as Ghostty ships it. Takes effect the next time the terminal starts, since a replaced resource is read once, when the process starts. The splits are left out because the button beside the new tab one already opens all four |
 
 ### Appearance
 
@@ -127,25 +127,21 @@ do a second job: on their own they cancel and clear, and with a modifier
 they are combinations like any other. `Ctrl+Escape` can therefore be set,
 which is what the default is.
 
-## Ghostty's menu without a title bar
+## The two menus
 
-Ghostty draws its menu in the title bar, which a drop-down window has not, so
-the panel icon carries it: a secondary click offers New Tab, Close Tab,
-Change Tab Title, the four splits and the command palette, acting on the
-terminal that is open, or bringing it down first if it is not. Nothing is
-reimplemented here. GTK publishes a window's actions on the session bus and
-tells the compositor where they are, which is how a desktop draws an
-application's menu without the application drawing it, and the shell
-activates them by name.
+A secondary click on the panel icon offers three things: Show, a switch that
+brings the terminal down or puts it away, Preferences, and About Ghostty,
+which opens inside the terminal and brings it down first if it is hidden.
+With no terminal running there is nothing to draw that dialog, so the item is
+greyed out.
 
-Closing a tab closes the one that is selected, which is what this menu should
-do: it hangs off the panel and acts on the window as a whole. It is also the
-one action here taking a parameter. Ghostty registers `close-tab` with a
-string and does nothing at all when it arrives without one, logging
-`win.close-tab called without a parameter`; the string is a close mode, one
-of `this`, `other` or `right`, and the menu sends `this`. The menu a tab
-opens leaves closing out for the opposite reason, which the tab menu row
-above explains.
+Everything about tabs is on the menu a secondary click on a tab opens, and
+the four splits are in the dropdown beside the new tab button.
+
+Copy there can be greyed out with text selected. Ghostty works out whether
+there is anything to copy when its own menu opens, not when this one does, so
+after a right click inside the terminal with nothing selected the item stays
+off until that menu is opened again with something selected.
 
 That tab menu carries one item which is not a Ghostty action at all,
 Preferences, because none of them reaches the shell. Ghostty does have
@@ -156,7 +152,7 @@ happens. The pinned config turns `wait-after-command` off so it cannot do
 otherwise, which costs that Ghostty setting inside the quick terminal and
 buys a window that always goes away.
 
-The tab overview is not among them, because Ghostty does not publish an
+The tab overview is in neither, because Ghostty does not publish an
 action for it, and it is not among Ghostty's 74 default keybinds either,
 while the button for it belongs to a title bar this window has not. So there
 was no way to it at all, which is why the extension writes one into the

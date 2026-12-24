@@ -339,12 +339,14 @@ export default class GhosttyQuickTerminalExtension extends Extension {
                 onToggle: () => this._terminal.toggle(),
                 hasWindow: () => this._terminal.hasWindow,
                 onPreferences: () => this.openPreferences(),
-                // A split on a terminal nobody can see is a split nobody
-                // asked for, so the drop-down comes down with it.
-                onAction: (action, target) => {
+                isVisible: () => this._terminal.visible,
+                onShow: state => state ? this._terminal.show() : this._terminal.hide(),
+                // The dialog opens inside the terminal, so the terminal has
+                // to be on screen for anyone to see it.
+                onAbout: () => {
                     if (!this._terminal.visible)
                         this._terminal.show();
-                    activateWindowAction(this._terminal.window, action, target);
+                    activateWindowAction(this._terminal.window, 'about');
                 },
             });
             Main.panel.addToStatusArea(this.uuid, this._panelIcon);

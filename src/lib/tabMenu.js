@@ -16,17 +16,15 @@ const N_ = text => text;
 // really publishes: an item pointing at an action that is not there sits in
 // the menu greyed out, which is worse than not being in the menu.
 //
-// Close Tab is left out on purpose. Ghostty's own item for the clicked tab is
-// `prompt-context-tab-title`, a context action distinct from the one for the
-// selected tab, and it publishes no such thing for closing: `close-tab` acts
-// on the tab that is selected, which in a menu opened from another tab would
-// close the wrong one.
+// Close Tab, Copy and Paste act on the tab that is selected, which in a menu
+// opened from another tab would be the wrong one. `SELECT_CLICKED` below makes
+// the clicked tab the selected one first, and without it they are left out.
 //
-// Moving a tab is left out for the plainer reason that there is no action at
-// all: Ghostty 1.4.0 and its main branch both carry `move_tab` as a keybind
-// and nothing else, and no action runs a keybind. Dragging a tab along the
-// bar reorders it, and the palette below lists Move Tab Left and Move Tab
-// Right, so a pointer is not shut out of it.
+// Moving a tab is left out because there is no action for it at all: Ghostty
+// 1.4.0 and its main branch both carry `move_tab` as a keybind and nothing
+// else, and no action runs a keybind. Dragging a tab along the bar reorders
+// it, and the palette below lists Move Tab Left and Move Tab Right, so a
+// pointer is not shut out of it.
 //
 // Short on purpose otherwise. The splits are one click away in the dropdown
 // beside the new tab button, which sits in this same bar, and the Ghostty
@@ -43,11 +41,18 @@ const N_ = text => text;
 // pinned off in `quick-terminal.conf`, which says why: with it on, measured,
 // the window stays, and a second window of this process has no decoration
 // and nothing that closes it.
-export function tabMenuSections(uuid) {
+export function tabMenuSections(uuid, selectsClicked = true) {
     const sections = [
         [
             {action: 'win.new-tab', label: N_('New Tab')},
+            // Without a mode Ghostty logs a complaint and closes nothing.
+            ...selectsClicked
+                ? [{action: 'win.close-tab', target: 'this', label: N_('Close Tab')}] : [],
         ],
+        ...selectsClicked ? [[
+            {action: 'win.copy', label: N_('Copy')},
+            {action: 'win.paste', label: N_('Paste')},
+        ]] : [],
         [
             {action: 'win.toggle-command-palette', label: N_('Command Palette')},
         ],
@@ -69,6 +74,16 @@ export function settingsItem(uuid) {
         argv: ['-e', 'gnome-extensions', 'prefs', uuid],
     };
 }
+
+// The tab view announces the clicked tab with `setup-menu` just before the menu
+// opens, handing over the view and the page. Those are the arguments of
+// libadwaita's own function for selecting a tab, and GtkBuilder looks up a
+// handler it was not given among the loaded libraries, so naming the function
+// is enough. The signal comes again with no page when the menu closes, which
+// libadwaita turns down with a line in the log and nothing else.
+const SETUP_MENU = '<signal name="setup-menu" handler="setup_tab_menu"/>';
+const SELECT_CLICKED =
+    '<signal name="setup-menu" handler="adw_tab_view_set_selected_page"/>';
 
 const ANCHOR = '<menu id="tab_context_menu">';
 
@@ -100,11 +115,13 @@ function variantText(argv) {
 //
 // `type` on the parameter is what lets a menu carry more than a plain string,
 // and the one item with a command needs an array of them.
-function itemXml({action, label, argv}, translate) {
+function itemXml({action, label, target, argv}, translate) {
     const attributes = [
         `<attribute name="label">${escapeXml(translate(label))}</attribute>`,
         `<attribute name="action">${escapeXml(action)}</attribute>`,
     ];
+    if (target)
+        attributes.push(`<attribute name="target">${escapeXml(target)}</attribute>`);
     if (argv)
         attributes.push(`<attribute name="target" type="as">${escapeXml(variantText(argv))}</attribute>`);
     return `<item>${attributes.join('')}</item>`;
@@ -143,12 +160,14 @@ export function extendTabMenu(uiText, translate = text => text, uuid = null) {
     const end = menuEnd(uiText, start);
     if (end === -1)
         return null;
-    const sections = tabMenuSections(uuid)
+    const selectsClicked = uiText.includes(SETUP_MENU);
+    const sections = tabMenuSections(uuid, selectsClicked)
         .map(items => `<section>${items.map(item => itemXml(item, translate)).join('')}</section>`)
         .join('');
     // At the end of the menu rather than the start, so Ghostty's own Change
     // Tab Title stays where its users already reach for it: at the top.
-    return `${uiText.slice(0, end)}${MARK}${sections}${uiText.slice(end)}`;
+    return `${uiText.slice(0, end)}${MARK}${sections}${uiText.slice(end)}`
+        .replace(SETUP_MENU, `${SETUP_MENU}${SELECT_CLICKED}`);
 }
 
 // The value `G_RESOURCE_OVERLAYS` takes: the resource to replace, then the
